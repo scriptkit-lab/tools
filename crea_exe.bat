@@ -39,6 +39,10 @@ if errorlevel 1 (
   exit /b 1
 )
 
+echo Versioni che entrano nell'eseguibile:
+findstr /b /c:"VERSION = " "%~dp0server.py"
+findstr /b /c:"VERSIONE=" "%~dp0prova_schermo.sh"
+echo.
 echo [3/3] Creo l'eseguibile, ci vuole circa un minuto ...
 "%BUILD%\venv\Scripts\python" -m PyInstaller --noconfirm --clean --onefile --console --name PoleDesk ^
   --hidden-import statistics --hidden-import zipfile --hidden-import tarfile --hidden-import decimal --hidden-import fractions ^
@@ -56,6 +60,7 @@ echo.
 echo FATTO: %~dp0dist\PoleDesk.exe
 echo Copialo sul PC dove ti serve e avvialo con doppio clic: non serve installare nulla.
 echo I dati restano in %%USERPROFILE%%\PoleDesk\data, come con avvia.bat.
-echo Aggiornamenti futuri: copia server.py e console.html della nuova versione accanto a PoleDesk.exe,
-echo senza ricreare l'eseguibile.
+echo Aggiornamenti futuri: copia accanto a PoleDesk.exe TUTTI questi file della nuova versione,
+echo senza ricreare l'eseguibile: server.py, console.html, prova_schermo.sh, seq_T2.conf, seq_T2L.conf.
+echo La versione dello script che PoleDesk invia alle colonnine si legge in alto nella pagina Prova.
 pause

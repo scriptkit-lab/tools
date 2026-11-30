@@ -1,5 +1,5 @@
 #!/bin/sh
-# prova_schermo.sh 2.8.0 — acquisizione dati per il rilevamento del distacco dello schermo, sulla colonnina.
+# prova_schermo.sh 2.9.0 — acquisizione dati per il rilevamento del distacco dello schermo, sulla colonnina.
 #
 # Tutti i parametri stanno in prova_schermo.conf (creato dal generatore). Senza file valgono i valori qui sotto.
 # Un altro file di impostazioni: CONF=/percorso/altro.conf sh prova_schermo.sh ...
@@ -45,7 +45,7 @@
 #      e nessuna prova attiva, ripristina;
 #   5. soglie di sicurezza, ricarica, FAULT e pagina muta interrompono subito la prova.
 
-VERSIONE="2.8.0"
+VERSIONE="2.9.0"
 CONF="${CONF:-$(cd "$(dirname "$0")" 2>/dev/null && pwd)/prova_schermo.conf}"
 [ -f "$CONF" ] && . "$CONF"
 BASE="${DIR:-/home/root/test}"       # blocco, segnali e piano stanno qui anche se una sequenza sposta i dati altrove
@@ -84,6 +84,11 @@ Misura 2;misura;300;0;1
 }"
 : "${AUX_MAX:=60}"; : "${TEMP_MAX:=60}"
 : "${MIN_UPTIME_H:=3}"; : "${USER_OK=IDLE}"; : "${CHARGE_RX:=}"     # USER_OK="" = nessun controllo dello stato
+: "${USER_START:=1}"    # 1 = all'avvio USER STATUS deve essere USER_OK (altrimenti non parte); 0 = parte in qualsiasi stato
+: "${USER_STOP:=1}"     # 1 = la prova si interrompe se USER STATUS cambia (ricarica); 0 = continua con avviso
+: "${FAULT_STOP:=1}"    # 1 = la prova si interrompe se USER STATUS contiene FAULT; 0 = continua con avviso
+: "${TC0_STOP:=1}"      # 1 = la prova si interrompe se all'avvio TempContEn non si porta a 0; 0 = continua con avviso
+: "${LOST_MAX_S:=30}"   # secondi senza pagina dei valori dopo cui la prova si interrompe (30-900)
 : "${REST_MIN:=60}"
 : "${STABLE_MIN:=30}"; : "${STABLE_TOL:=0.3}"; : "${PRE_WAIT_MIN:=60}"
 : "${DRIFT_MAX:=0.05}"; : "${HEATER_TOL_S:=15}"; : "${LED_MAX:=1.0}"; : "${LED_VAR_MAX:=0.1}"   # A: variazione massima della barra LED
@@ -278,7 +283,7 @@ sample() {                           # una riga nel CSV; controlli di sicurezza 
     if [ -z "$PAGE" ]; then
         echo "$NOW;$(ts);;$PH;$PHNAME;$CH;$CF;;;;;;;;;;;;;;;0;;;;;$P;$PO;;$EVQ" >> "$CSV"; EVQ=""
         LOST=$((LOST + INTERVAL))
-        if [ "$SAFETY" = 1 ] && [ "$LOST" -gt 30 ]; then RESULT="interrotta"; REASON="pagina non leggibile da più di 30 s"; exit 3; fi
+        if [ "$SAFETY" = 1 ] && [ "$LOST" -gt "$LOST_MAX_S" ]; then RESULT="interrotta"; REASON="pagina non leggibile da più di $LOST_MAX_S s"; exit 3; fi
         return
     fi
     LOST=0
@@ -291,9 +296,24 @@ sample() {                           # una riga nel CSV; controlli di sicurezza 
     [ "$SAFETY" = 1 ] || return
     if gt "$AUXT" "$AUX_MAX"; then RESULT="interrotta"; REASON="AUX TEMPERATURE $AUXT oltre $AUX_MAX"; exit 4; fi
     if gt "$TEMP" "$TEMP_MAX"; then RESULT="interrotta"; REASON="TEMPERATURE $TEMP oltre $TEMP_MAX"; exit 4; fi
-    case "$USERST" in *FAULT*) RESULT="interrotta"; REASON="USER STATUS = $USERST"; exit 5;; esac
-    # colonnina libera per tutta la prova: un cambio di stato (ricarica, prenotazione) la rende non confrontabile
-    if [ -n "$USER_OK" ] && [ -n "$USERST" ] && [ "$USERST" != "$USER_OK" ]; then RESULT="interrotta"; REASON="colonnina non libera (USER STATUS = $USERST)"; exit 6; fi
+    # USER STATUS: FAULT (FAULT_STOP) e cambio di stato, es. ricarica (USER_STOP); disattivate = la prova continua con un avviso a ogni cambio
+    UWHY=""
+    case "$USERST" in
+        *FAULT*) [ "$FAULT_STOP" = 1 ] && { RESULT="interrotta"; REASON="USER STATUS = $USERST"; exit 5; }
+                 UWHY="interruzione per FAULT disattivata";;
+        *) if [ -n "$USER_OK" ] && [ -n "$USERST" ] && [ "$USERST" != "$USER_OK" ]; then
+               [ "$USER_STOP" = 1 ] && { RESULT="interrotta"; REASON="colonnina non libera (USER STATUS = $USERST)"; exit 6; }
+               UWHY="interruzione per cambio di stato disattivata"
+           fi;;
+    esac
+    if [ -n "$UWHY" ] && [ "$USERST" != "$USER_LAST" ]; then
+        log "ATTENZIONE: USER STATUS = $USERST${USER_OK:+ (atteso $USER_OK)}: la prova continua ($UWHY), i dati di questo tratto sono disturbati"
+        ev "$XS.P$PH" avviso "USER STATUS $USERST${USER_OK:+ invece di $USER_OK}: la prova continua ($UWHY)"
+        EVQ="$EVQ user=$USERST"
+    elif [ -z "$UWHY" ] && [ -n "$USER_WARN" ]; then
+        log "USER STATUS tornato $USERST"; ev "$XS.P$PH" avviso "USER STATUS tornato $USERST"; EVQ="$EVQ user=$USERST"
+    fi
+    USER_WARN="$UWHY"; USER_LAST="$USERST"
     if [ -n "$CHARGE_RX" ] && echo "$EVSE0 $EVSE1" | grep -q -E "$CHARGE_RX"; then RESULT="interrotta"; REASON="inizio di una ricarica"; exit 6; fi
     [ "$PH" -ge 1 ] && { check_uscite; check_tc; check_led; step_stat; }
 }
@@ -734,7 +754,7 @@ $SCALED
           [ "$PROVA" = 1 ] && echo "MIN_UPTIME_H=0"
           # parti sempre: nessuna precondizione all'avvio (base stabile, accensione, USER STATUS, prova precedente);
           # la pausa tra le sequenze resta (la fa il piano). Le sicurezze durante la prova restano tutte.
-          [ "$PS" = 1 ] && printf 'STABLE_MIN=0\nMIN_UPTIME_H=0\nUSER_OK=""\nREST_MIN=0\n'
+          [ "$PS" = 1 ] && printf 'STABLE_MIN=0\nMIN_UPTIME_H=0\nUSER_START=0\nREST_MIN=0\n'
           :; } > "$D/seq_$SNAME.conf"
         T=$(echo "$SCALED" | awk -F';' '{ t += $3 } END { print t + 0 }'); TOT=$((TOT + T))
         [ "$T" -gt 0 ] || { echo "ERRORE: la sequenza $SNAME non ha passi${SRC:+ (file $SRC)}: piano non programmato"; rm -rf "$PIANO"; exit 1; }
@@ -908,6 +928,11 @@ analyse() {
 }
 
 # ================= una prova o i soli controlli =================
+# un'opzione sconosciuta (es. un comando di una versione più nuova) non deve mai diventare il nome di una prova
+case "$1" in
+    --diagnosi|--controlli) ;;
+    -*) echo "Opzione sconosciuta per prova_schermo $VERSIONE: $1 (nessuna prova avviata)"; exit 2;;
+esac
 CONTROLLI=0
 DIAG=0
 if [ "$1" = "--diagnosi" ]; then CONTROLLI=1; DIAG=1; DURATA_C=$(( ${2:-2} * 60 )); CONFIG="diagnosi"; NOTE=""
@@ -1005,9 +1030,9 @@ if [ -f "$LAST" ] && [ "$REST_MIN" -gt 0 ]; then
     AGO=$(( ($(now) - $(cat "$LAST")) / 60 )); [ "$AGO" -lt "$REST_MIN" ] && fail_start "prova precedente finita $AGO min fa (pausa minima $REST_MIN)"
 fi
 USERST="$(get_value "USER STATUS")"
-[ -n "$USER_OK" ] && [ "$USERST" != "$USER_OK" ] && fail_start "USER STATUS = $USERST invece di $USER_OK"
+[ "$USER_START" = 1 ] && [ -n "$USER_OK" ] && [ "$USERST" != "$USER_OK" ] && fail_start "USER STATUS = $USERST invece di $USER_OK"
 [ "$NS" -lt 1 ] && fail_start "nessun passo nel file di impostazioni"
-ev "$XS.pre" completato "pagina leggibile, spazio ${FREE} kB, accesa da $UPT h$( [ -n "$USER_OK" ] && echo ", USER STATUS $USERST" || echo ", stato colonnina non richiesto")"
+ev "$XS.pre" completato "pagina leggibile, spazio ${FREE} kB, accesa da $UPT h, USER STATUS $USERST$( [ "$USER_START" = 1 ] && [ -n "$USER_OK" ] || echo " (non richiesto)")"
 
 # base stabile: AUX entro STABLE_TOL per STABLE_MIN minuti, attesa massima PRE_WAIT_MIN (campioni con passo 0)
 if [ "$STABLE_MIN" -gt 0 ]; then
@@ -1056,7 +1081,9 @@ if [ -f "$AUXLOG" ]; then
     k=1; v=$(tc_read)
     while [ -n "$v" ] && [ "$v" != 0 ] && [ "$k" -lt 3 ]; do send "05;00;TempContEn;0"; sleep 2; v=$(tc_read); k=$((k + 1)); done
     if [ -z "$v" ]; then log "TempContEn: nessuna risposta alla verifica iniziale (la prova continua)"; ev "$XS.tc0" non_verificabile "nessuna risposta dal log di PS4GAux: la prova continua"
-    elif [ "$v" != 0 ]; then ev "$XS.tc0" fallito "TempContEn letto $v dopo 3 tentativi"; RESULT="interrotta"; REASON="TempContEn non disattivabile (letto $v dopo 3 tentativi)"; exit 7
+    elif [ "$v" != 0 ] && [ "$TC0_STOP" = 1 ]; then ev "$XS.tc0" fallito "TempContEn letto $v dopo 3 tentativi"; RESULT="interrotta"; REASON="TempContEn non disattivabile (letto $v dopo 3 tentativi)"; exit 7
+    elif [ "$v" != 0 ]; then log "ATTENZIONE: TempContEn letto $v dopo 3 tentativi: la prova continua (TC0_STOP=0); le uscite sono controllate a ogni campione e il comando viene rinviato se diverso"
+        ev "$XS.tc0" avviso "TempContEn letto $v dopo 3 tentativi: la prova continua (interruzione disattivata)"; EVQ="$EVQ TempContEn=$v"
     else log "TempContEn verificato a 0: controllo termico automatico disattivato."; ev "$XS.tc0" completato "TempContEn letto 0 (rilettura dal log di PS4GAux)"; fi
     TC_LAST=$(now)
 else ev "$XS.tc0" non_verificabile "log di PS4GAux assente: comando inviato, lettura impossibile"

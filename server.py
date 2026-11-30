@@ -36,7 +36,7 @@ import paramiko
 PARAMIKO_VER = getattr(paramiko, "__version__", "?")
 
 APP_NAME = "PoleDesk"
-VERSION = "1.30.3"
+VERSION = "1.32.0"
 
 FROZEN = getattr(sys, "frozen", False)          # True quando gira come PoleDesk.exe
 UPDATED = os.environ.get("POLEDESK_UPDATED") == "1"
@@ -4254,7 +4254,7 @@ SC_SEQ_INIZIALI = {
 SC_RUOLI = {"rif": (0, 0), "carica": (1, 0), "misura": (0, 1), "ventola": (0, 1), "recupero": (0, 0)}
 
 # condizioni di partenza: inviate alla colonnina in coda a ogni seq_*.conf (lo script le legge da lì)
-PART_DEFAULT = {"stable_tol": 0.3, "pre_wait_min": 60, "min_uptime_h": 3, "user_ok": "IDLE", "min_free_mb": 5}
+PART_DEFAULT = {"stable_tol": 0.3, "pre_wait_min": 60, "min_uptime_h": 3, "user_ok": "IDLE", "user_start": True, "user_stop": True, "fault_stop": True, "tc0_stop": True, "lost_max_s": 30, "min_free_mb": 5}
 # quando: "subito" (una volta, adesso) · "una" (una volta all'ora indicata) · "ogni" (ogni notte all'ora indicata per N notti)
 CONT_DEFAULT = {"ogni_ore": 4, "volte": 6, "ore_dalle": False, "continua": False, "continua_s": 180, "continua_ore": 24,
                 "monitor": True, "monitor_timeout": 30}
@@ -4500,6 +4500,9 @@ def sc_cfg_save(kind, body):
     c["parallelo"] = max(1, c["parallelo"])
     pa = {**PART_DEFAULT, **(body.get("partenza") or c.get("partenza") or {})}
 
+    def _pbool(v):
+        return str(v).strip().lower() not in ("0", "false", "no", "off", "", "none")
+
     def pn(k, lo, hi, name):
         try:
             x = float(str(pa[k]).replace(",", "."))
@@ -4510,7 +4513,10 @@ def sc_cfg_save(kind, body):
         return x
     pa = {"stable_tol": pn("stable_tol", 0.05, 5, "tolleranza della base"), "pre_wait_min": int(pn("pre_wait_min", 1, 240, "attesa massima")),
           "min_uptime_h": pn("min_uptime_h", 0, 72, "ore di accensione"), "user_ok": re.sub(r"[^A-Za-z0-9_ -]", "", str(pa.get("user_ok") or "")).strip(),
-          "min_free_mb": pn("min_free_mb", 1, 1000, "spazio libero")}
+          "min_free_mb": pn("min_free_mb", 1, 1000, "spazio libero"),
+          "user_start": _pbool(pa.get("user_start", True)), "user_stop": _pbool(pa.get("user_stop", True)),
+          "fault_stop": _pbool(pa.get("fault_stop", True)), "tc0_stop": _pbool(pa.get("tc0_stop", True)),
+          "lost_max_s": int(pn("lost_max_s", 30, 900, "secondi di pagina muta"))}
     if c["quando"] == "ore":
         if c["ogni_ore"] < 0.25:
             raise ValueError("«ripeti ogni» almeno 0,25 ore (15 minuti)")
@@ -5294,7 +5300,11 @@ def sc_action(body):
             pa = c["partenza"]
             tail = ("\n# condizioni di partenza impostate in PoleDesk (" + ("Prova" if kind == "lab" else "Campo") + ")\n"
                     f"STABLE_TOL={pa['stable_tol']:g}\nPRE_WAIT_MIN={int(pa['pre_wait_min'])}\nMIN_UPTIME_H={int(round(pa['min_uptime_h']))}\n"
-                    f"USER_OK=\"{pa['user_ok']}\"\nMIN_FREE_KB={int(pa['min_free_mb'] * 1000)}\n")
+                    f"USER_OK=\"{pa['user_ok']}\"\nMIN_FREE_KB={int(pa['min_free_mb'] * 1000)}\n"
+                    "# interruzioni impostate in PoleDesk (1 = interrompe, 0 = continua con avviso)\n"
+                    f"USER_START={1 if pa.get('user_start', True) else 0}\nUSER_STOP={1 if pa.get('user_stop', True) else 0}\n"
+                    f"FAULT_STOP={1 if pa.get('fault_stop', True) else 0}\nTC0_STOP={1 if pa.get('tc0_stop', True) else 0}\n"
+                    f"LOST_MAX_S={int(pa.get('lost_max_s', 30))}\n")
             add(f.name, f.read_bytes().replace(b"\r\n", b"\n").rstrip(b"\n") + b"\n" + tail.encode())
         if c["quando"] == "ore":
             q = (f"--alle {c['ora']}" if c["ore_dalle"] else "--subito") + f" --ogni-ore {c['ogni_ore']:g} --volte {c['volte']}"
@@ -5331,8 +5341,8 @@ def sc_action(body):
                   "timeout": int(so["diagnostica"]["minuti"]) * 60 + 90, "expect": "DIAGNOSI;"}]
         name = "diagnostica (livello 0, nessun comando)"
     elif act == "stato":
-        steps = [{"type": "comando", "command": ps + " --processi; sh prova_schermo.sh --stato; echo '== log'; tail -n 6 programmata.log 2>/dev/null; true", "timeout": 60}]
-        files = []
+        steps = [{"type": "invia", "only": ["prova_schermo.sh"]},
+                 {"type": "comando", "command": ps + " --processi; sh prova_schermo.sh --stato; echo '== log'; tail -n 6 programmata.log 2>/dev/null; true", "timeout": 60}]
         name = "stato e processi"
     elif act == "continua":
         steps = [{"type": "invia", "only": ["prova_schermo.sh"]},
@@ -5345,14 +5355,13 @@ def sc_action(body):
         steps = [{"type": "invia", "only": ["prova_schermo.sh"]}, {"type": "comando", "command": ps + " --verifica", "timeout": 60, "expect": "VERIFICA="}]
         name = "verifica pulizia"
     elif act == "pulisci":
-        steps = [pul, {"type": "comando", "command": ps + " --stato", "timeout": 60, "continue": True}]   # stato riletto: dopo Ferma non resta «in corso»
-        files = []
+        # lo script si invia sempre: con una versione vecchia sulla colonnina «--pulisci» potrebbe diventare il nome di una prova
+        steps = [{"type": "invia", "only": ["prova_schermo.sh"]}, pul, {"type": "comando", "command": ps + " --stato", "timeout": 60, "continue": True}]
         name = "ferma e pulisci"
     elif act == "raccogli":
-        steps = [{"type": "comando", "command": ps + " --stato", "timeout": 60, "continue": True},
+        steps = [{"type": "invia", "only": ["prova_schermo.sh"]}, {"type": "comando", "command": ps + " --stato", "timeout": 60, "continue": True},
                  {"type": "comando", "command": ps + " --archivio", "timeout": 180, "expect": "Archivio pronto"},
                  {"type": "scarica", "pattern": "archivio_*.tar.gz", "newest": True, "delete": True, "import": True}]
-        files = []
         name = "raccogli e valuta"
     else:
         raise ValueError("azione sconosciuta")
@@ -5841,6 +5850,7 @@ def sc_series_path(name):
 SC_EXEC = SC_DIR / "esecuzioni"
 SC_EXEC.mkdir(parents=True, exist_ok=True)
 F_SC_ATTIVE = SC_EXEC / "attive.json"          # {station_id: id esecuzione attiva}
+F_SC_ULTIME = SC_EXEC / "ultime.json"          # {station_id: id dell'ultima esecuzione}, anche chiusa: resta in panoramica
 _EX_LOCK = threading.RLock()
 MON_CACHE = {}                                  # station_id -> {"t": epoch PC, "m": dati letti, "err": errore, "out": uscita}
 MON_BUSY = set()
@@ -5920,6 +5930,10 @@ def ex_nuova(kind, act, st, c, nome):
           "comandi": [], "anomalie": {}, "ultimo": None}
     ex_save(ex)
     _ex_set_attiva(st["id"], eid)
+    with _EX_LOCK:
+        u = load(F_SC_ULTIME, {})
+        u[st["id"]] = eid
+        save(F_SC_ULTIME, u)
     return eid
 
 
@@ -6027,6 +6041,7 @@ def sc_monitor_poll(sid, eid=None):
         _ex_close_if_done(ex, v, res)
     else:
         v = sc_monitor_view(sid, None, res)
+    res["view"] = v
     _mon_store_stato(sid, v)
     return v
 
@@ -6553,6 +6568,24 @@ def sc_monitor_view(sid, ex, res):
         t0 = r["inizio"] or None
         t1 = r["fine"] or (now if r["stato"] in ("in esecuzione", "bloccato") else None)
         r["trascorso"] = _dur(t1 - t0) if t0 and t1 else ""
+    # riassunto per la panoramica: un pallino per avvio, step attuale, prossimo avvio
+    avvii = []
+    for r in rows:
+        if r["livello"] == 0 and re.fullmatch(r"A\d+", r["id"]):
+            sub = [x for x in rows if x["id"].startswith(r["id"] + ".")]
+            st_ = r["stato"]
+            if st_ == "completato" and any(x["stato"] in ("interrotto", "fallito") for x in sub if x["livello"] == 1):
+                st_ = "con problemi"
+            elif st_ == "completato" and any(x["livello"] == 1 and "non valida" in (x.get("det") or "") for x in sub):
+                st_ = "completato (non valide)"
+            avvii.append({"id": r["id"], "nome": r["nome"], "stato": st_, "ora": (r.get("prev_inizio") or r.get("inizio")),
+                          "fatti": sum(1 for x in sub if x["livello"] == 3 and x["stato"] == "completato"), "passi": sum(1 for x in sub if x["livello"] == 3)})
+    cur_txt = ""
+    if cur:
+        S_ = cur["id"].split(".P")[0] if ".P" in cur["id"] else cur["id"].rsplit(".", 1)[0]
+        sr = next((r for r in rows if r["id"] == S_), None)
+        cur_txt = ((sr or {}).get("nome", "") + " · " if sr else "") + cur["nome"] + (f" · fino alle {_hms(cur.get('prev_fine'))}" if cur.get("prev_fine") else "")
+    prossimo = next((a["ora"] for a in avvii if a["stato"] == "in attesa" and a["ora"]), None)
     # storico delle anomalie (prima vista, ancora presente o risolta)
     hist = []
     if ex:
@@ -6571,7 +6604,9 @@ def sc_monitor_view(sid, ex, res):
                 if k not in seen and h.get("attiva") and not unreach:
                     h["attiva"], h["risolta"] = False, time.time()
             hist = sorted([h for h in H.values() if not h.get("attiva")], key=lambda h: -h.get("risolta", 0))[:10]
-            ex2["ultimo"] = {"t": time.time(), "stato": stato, "dettaglio": det}
+            ex2["ultimo"] = {"t": time.time(), "stato": stato, "dettaglio": det, "avvii": avvii, "corrente_txt": cur_txt, "prossimo": prossimo,
+                             "avanzamento": [len(fatti), len(passi_tot)], "n_gravi": sum(1 for a in anom if a["gravita"] == "errore"),
+                             "n_avvisi": sum(1 for a in anom if a["gravita"] == "avviso"), "letto": res.get("t"), "errore": res.get("err", "")}
             ex_save(ex2)
             ex = ex2
     return {"station_id": sid, "colonnina": st.get("name", ""), "esecuzione": eid, "attiva": bool(ex and ex.get("attiva")),
@@ -6579,6 +6614,7 @@ def sc_monitor_view(sid, ex, res):
             "letto": res.get("t"), "ok_t": res.get("ok_t"), "errore": res.get("err", ""), "orologio": off, "uptime": m.get("MON_UPTIME"),
             "script": m.get("MON_VERSIONE") or m.get("MON_VECCHIO"), "corrente": cur and cur["id"],
             "avanzamento": [len(fatti), len(passi_tot)], "step": rows, "anomalie": anom, "risolte": hist,
+            "avvii": avvii, "corrente_txt": cur_txt, "prossimo": prossimo,
             "comandi": [{**c, "fasi": {k: _hms(v, True) for k, v in c["fasi"].items()}} for c in cmds[-60:]],
             "pagina": {k[4:].lower(): m.get(k) for k in ("PAG_OK", "PAG_AUX", "PAG_TEMP", "PAG_HEATER", "PAG_FAN", "PAG_LED", "PAG_USER", "PAG_FAULT")},
             "processi": m.get("PR", []), "tecnico": {"eventi": [f"{_hms(e['t'], True)} {e['step']} {e['stato']} {e['det']}" for e in evs[-80:]],
@@ -6618,6 +6654,11 @@ def sc_monitor(body):
         ex = ex_load(eid)
         if ex and ex.get("pagina") == pg and sid not in ids:
             ids.append(sid)
+    ult = load(F_SC_ULTIME, {})
+    for sid, eid in ult.items():                     # ultime esecuzioni (anche chiuse) degli ultimi 3 giorni: restano in panoramica
+        ex = ex_load(eid)
+        if ex and ex.get("pagina") == pg and sid not in ids and time.time() - (ex.get("creata") or 0) < 3 * 86400:
+            ids.append(sid)
     known = {s["id"] for s in stations()}
     ids = [i for i in ids if i in known][:200]
     if body.get("aggiorna"):
@@ -6627,11 +6668,19 @@ def sc_monitor(body):
         views = []
         for sid in ids:
             res = MON_CACHE.get(sid)
-            if res is None:
-                views.append({"station_id": sid, "colonnina": (station_by_id(sid) or {}).get("name", ""), "stato": "", "mai_letto": True,
-                              "esecuzione": att.get(sid, ""), "step": [], "anomalie": [], "risolte": [], "comandi": []})
-            else:
+            if res is not None and res.get("view"):
+                views.append(res["view"])                 # vista calcolata all'ultima lettura (niente ricalcolo a ogni aggiornamento della pagina)
+            elif res is not None:
                 views.append(sc_monitor_view(sid, ex_load(att.get(sid)) if att.get(sid) else None, res))
+            else:
+                ex = ex_load(att.get(sid) or ult.get(sid))
+                u = (ex or {}).get("ultimo") or {}
+                views.append({"station_id": sid, "colonnina": (station_by_id(sid) or {}).get("name", ""), "stato": u.get("stato", ""),
+                              "dettaglio": u.get("dettaglio", ""), "mai_letto": not u, "storico": bool(u), "esecuzione": (ex or {}).get("id", ""),
+                              "attiva": bool(ex and ex.get("attiva")), "avvii": u.get("avvii") or [], "corrente_txt": u.get("corrente_txt", ""),
+                              "prossimo": u.get("prossimo"), "avanzamento": u.get("avanzamento") or [0, 0], "letto": u.get("letto"),
+                              "errore": u.get("errore", ""), "n_gravi": u.get("n_gravi", 0), "n_avvisi": u.get("n_avvisi", 0),
+                              "step": [], "anomalie": [], "risolte": [], "comandi": []})
     c = sc_cfg(pg)
     return {"colonnine": views, "monitor": {"attivo": c.get("monitor", True), "ogni_s": c.get("monitor_s")}, "ora": time.time()}
 
@@ -6774,14 +6823,41 @@ def sc_lab_export():
     return buf.getvalue()
 
 
+SCRIPT_MIN = "2.9.0"
+
+
+def _camp_candidates():
+    """Tutti i prova_schermo.sh che PoleDesk può usare: accanto a server.py/PoleDesk.exe, dentro l'eseguibile, pacchetto ps-installa."""
+    seen, out = set(), []
+    for where, cand in (("accanto a PoleDesk", Path(__file__).resolve().parent / "prova_schermo.sh"),
+                        ("accanto a PoleDesk", BASE / "prova_schermo.sh"),
+                        ("accanto a PoleDesk.exe", Path(sys.executable).resolve().parent / "prova_schermo.sh" if FROZEN else Path("/nonexistent")),
+                        ("dentro PoleDesk.exe", Path(getattr(sys, "_MEIPASS", "/nonexistent")) / "prova_schermo.sh"),
+                        ("pacchetto ps-installa di Distribuzione", DIST_FILES / "ps-installa" / "prova_schermo.sh")):
+        try:
+            k = str(cand.resolve())
+        except OSError:
+            continue
+        if k in seen or not cand.is_file():
+            continue
+        seen.add(k)
+        data = cand.read_bytes().replace(b"\r\n", b"\n")
+        m = re.search(rb'^VERSIONE="([\d.]+)"', data, re.M)
+        out.append({"dove": where, "path": k, "ver": m.group(1).decode() if m else "?", "data": data})
+    return out
+
+
 def _camp_script():
-    """prova_schermo.sh distribuito con PoleDesk (accanto a server.py), copiato nei file del pacchetto della campagna."""
-    for cand in (Path(__file__).resolve().parent / "prova_schermo.sh", BASE / "prova_schermo.sh", DIST_FILES / "ps-installa" / "prova_schermo.sh"):
-        if cand.exists():
-            data = cand.read_bytes().replace(b"\r\n", b"\n")
-            m = re.search(rb'^VERSIONE="([\d.]+)"', data, re.M)
-            return data, (m.group(1).decode() if m else "?")
-    raise ValueError("prova_schermo.sh non trovato: mettilo accanto a server.py")
+    """prova_schermo.sh da inviare: il più recente tra quelli disponibili (lo stesso exe su PC diversi non dipende più da cosa c'è accanto)."""
+    c = _camp_candidates()
+    if not c:
+        raise ValueError("prova_schermo.sh non trovato: mettilo accanto a PoleDesk.exe o a server.py")
+    best = max(c, key=lambda x: _vt(x["ver"]) if x["ver"] != "?" else (0,))
+    if _vt(best["ver"]) < _vt(SCRIPT_MIN):
+        raise ValueError(f"il prova_schermo.sh più recente disponibile è la {best['ver']} ({best['dove']}: {best['path']}): questa versione di PoleDesk "
+                         f"richiede almeno la {SCRIPT_MIN}. Copia prova_schermo.sh della release accanto a PoleDesk.exe e riavvia. Nessun comando inviato.")
+    _camp_script.scelto = best
+    return best["data"], best["ver"]
 
 
 # ---------------------------------------------------------------- HTTP
@@ -6832,13 +6908,15 @@ def route(method, path, q, body):
         if path == "/api/monitor/data":
             return mon_data(float(q.get("since", ["0"])[0]))
         if path in ("/api/sc/mass", "/api/sc/lab"):
+            err = ""
             try:
                 ver = _camp_script()[1]
-            except ValueError:
-                ver = ""
+                ver = f"{ver} ({_camp_script.scelto['dove']})"
+            except ValueError as e:
+                ver, err = "", str(e)
             kind = path.rsplit("/", 1)[1]
             runs = [r for r in dist_runs() if (DISTRUNS.get(r["id"]) or load(DIST_RUNS / f"{r['id']}.json", {})).get("kind", "").startswith(f"sc-{kind}:")]
-            return {**(sc_mass_view() if kind == "mass" else sc_lab_view()), "script": ver, "runs": runs[:10]}
+            return {**(sc_mass_view() if kind == "mass" else sc_lab_view()), "script": ver, "script_err": err, "runs": runs[:10]}
         if path == "/api/dist/state":
             return {"packages": packages(), "runs": dist_runs(), "folder": str(DIST_OUT)}
         if path.startswith("/api/dist/run/"):
