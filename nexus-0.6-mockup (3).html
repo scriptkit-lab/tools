@@ -1,0 +1,542 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NEXUS 0.6 · mockup</title>
+<style>
+:root{--side:#1f2429;--side2:#343a40;--top:#15181b;--bg:#f2f3f5;--card:#fff;--line:#dfe3e8;--ink:#1d2328;--mute:#68717a;--blue:#2a78d6;--red:#d63a3a;--green:#1e9e45;--amber:#e0a800}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 "Segoe UI",system-ui,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+a{color:var(--blue)}
+#top{height:56px;background:var(--top);color:#fff;display:flex;align-items:center;gap:12px;padding:0 16px;position:sticky;top:0;z-index:6}
+#top .brand{font-weight:700;font-size:18px;white-space:nowrap}
+.badge{display:inline-block;padding:2px 8px;border-radius:4px;font-size:12px;font-weight:700}
+.b-yel{background:#ffc107;color:#212529}
+.modes{display:flex;background:#2b3035;border-radius:6px;padding:3px;margin-left:12px}
+.modes button{border:0;background:transparent;color:#cfd4d9;padding:6px 14px;border-radius:4px;font:inherit;cursor:pointer;font-weight:600}
+.modes button.on{background:#fff;color:#1d2328}
+#clock{flex:1;text-align:right;color:#ffffff88;font-size:13px}
+#wrap{display:flex;min-height:calc(100vh - 56px)}
+#side{width:236px;background:var(--side);padding:10px 0;flex-shrink:0}
+#side a{display:flex;align-items:center;gap:10px;color:#ffffffa0;text-decoration:none;padding:11px 18px}
+#side a:hover{color:#fff}#side a.on{color:#fff;background:var(--side2);border-left:3px solid var(--blue);padding-left:15px}
+#side .sec{color:#ffffff55;font-size:11px;text-transform:uppercase;letter-spacing:1px;padding:14px 18px 4px}
+#side .ic{width:20px;text-align:center}
+#main{flex:1;padding:18px 22px;min-width:0}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:17px;margin:0}
+.sub{color:var(--mute);margin-bottom:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:6px;margin-bottom:16px;overflow:hidden}
+.card>h5{margin:0;padding:12px 16px;border-bottom:1px solid var(--line);background:#f8f9fa;font-size:16px;font-weight:600;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.card>.bd{padding:12px 16px}
+.grid2{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+@media(max-width:1000px){.grid2{grid-template-columns:1fr}}
+table{border-collapse:collapse;width:100%}td,th{padding:6px 8px;text-align:left;vertical-align:middle}
+th{font-size:12px;color:var(--mute);font-weight:600;border-bottom:2px solid var(--line);text-transform:uppercase;letter-spacing:.3px}
+.lines td{border-bottom:1px solid var(--line)}
+tr.clk{cursor:pointer}tr.clk:hover td{background:#f2f6fc}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.pill{display:inline-block;padding:2px 9px;border-radius:10px;font-size:12px;font-weight:700;white-space:nowrap}
+.p-GUASTO{background:#f8d7da;color:#842029}.p-ATTENZIONE{background:#fff3cd;color:#664d03}.p-OK{background:#d1e7dd;color:#0f5132}.p-INFO{background:#e2e6ea;color:#41464b}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid transparent;padding:7px 14px;border-radius:5px;font:inherit;cursor:pointer;text-decoration:none;line-height:1.3}
+.btn-p{background:var(--blue);color:#fff}.btn-g{background:var(--green);color:#fff}.btn-r{background:var(--red);color:#fff}.btn-o{background:#fff;border-color:#c9cfd6;color:var(--ink)}
+.btn-sm{padding:3px 9px;font-size:13px}.btn-xl{padding:14px 22px;font-size:18px;font-weight:600;border-radius:8px}
+.btn:disabled{opacity:.45;cursor:default}
+input[type=text],input[type=number],select,textarea{font:inherit;padding:6px 9px;border:1px solid #c9cfd6;border-radius:5px;background:#fff}
+.mute{color:var(--mute)}small{color:var(--mute)}
+.note{background:#fff8e1;border:1px solid #ffe08a;border-radius:6px;padding:9px 13px;margin-bottom:14px;font-size:14px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:#fff;border:1px solid var(--line);border-top:4px solid var(--blue);border-radius:6px;padding:10px 14px}
+.kpi.ok{border-top-color:var(--green)}.kpi.bad{border-top-color:var(--red)}.kpi.warn{border-top-color:var(--amber)}
+.kl{font-size:13px;color:var(--mute)}.kv{font-size:28px;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums}.kv small{font-size:15px;font-weight:400}.ks{font-size:12px;color:var(--mute)}
+.bar{display:flex;height:12px;border-radius:3px;overflow:hidden;background:#eef0f2;min-width:80px}.bar i{display:block;height:100%}
+.bg-r{background:var(--red)}.bg-a{background:var(--amber)}.bg-g{background:var(--green)}.bg-b{background:var(--blue)}
+.leg{display:flex;gap:14px;font-size:12px;color:var(--mute);margin-top:6px}.leg i{display:inline-block;width:11px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.spc{font-family:Consolas,monospace;font-weight:700;font-size:12px;padding:1px 6px;border:1px solid #ffd666;border-radius:3px;background:#fff8e1;color:#6b4e00;white-space:nowrap}
+.man{font-size:12px;text-decoration:none;padding:1px 7px;border:1px solid #9ec5fe;border-radius:3px;background:#e7f1ff;color:#0a58ca;white-space:nowrap}
+.filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.pager{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-top:8px}
+/* colonnina */
+.hero{display:flex;gap:16px;align-items:center;border-radius:8px;padding:16px 20px;margin-bottom:16px;color:#fff}
+.hero.h-OK{background:#1e8b42}.hero.h-ATTENZIONE{background:#b98900}.hero.h-GUASTO{background:#c0352f}
+.hero .big{font-size:26px;font-weight:700;line-height:1.2}.hero .ico{font-size:44px}
+.todo{border:2px solid #f1c2c2;background:#fff;border-radius:8px;margin-bottom:14px;overflow:hidden}
+.todo.w{border-color:#ffe08a}
+.todo .th{padding:12px 16px;background:#fdf1f1;display:flex;gap:10px;align-items:center;flex-wrap:wrap}.todo.w .th{background:#fffaeb}
+.todo .tb{padding:12px 16px;display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:18px}
+@media(max-width:900px){.todo .tb{grid-template-columns:1fr}}
+.steps{margin:6px 0 0;padding-left:22px}.steps li{margin:4px 0}
+.partcard{border:1px solid var(--line);border-radius:8px;padding:10px;display:flex;gap:10px;align-items:center;margin-bottom:8px;background:#fafbfc}
+.partcard .code{white-space:nowrap;font-family:Consolas,monospace;font-size:19px;font-weight:700;color:#6b4e00;background:#fff3c4;padding:1px 8px;border-radius:4px}
+.photo{width:84px;height:64px;border-radius:6px;background:repeating-linear-gradient(45deg,#eceff2,#eceff2 7px,#f7f8f9 7px,#f7f8f9 14px);display:flex;align-items:center;justify-content:center;font-size:26px;flex-shrink:0;overflow:hidden;border:1px solid var(--line)}
+.photo img{width:100%;height:100%;object-fit:cover}
+.blocks{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}
+.blk{background:#fff;border:1px solid var(--line);border-left:5px solid var(--green);border-radius:6px;overflow:hidden}
+.blk.s-GUASTO{border-left-color:var(--red)}.blk.s-ATTENZIONE{border-left-color:var(--amber)}
+.blk h4{margin:0;padding:10px 14px;display:flex;align-items:center;gap:8px;font-size:15px;background:#f8f9fa;border-bottom:1px solid var(--line)}
+.blk .bphoto{height:110px;background-size:cover;background-position:center;border-bottom:1px solid var(--line)}
+.kv2 td{padding:4px 14px;font-size:14px;border-bottom:1px solid #f0f2f4}.kv2 td:first-child{color:#4a535b;width:56%}
+.v-bad{color:#a11d1d;font-weight:700}.v-warn{color:#7a5a00;font-weight:700}
+.led{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}.l-g{background:var(--green)}.l-r{background:var(--red)}.l-a{background:var(--amber)}.l-x{background:#adb5bd}
+.dtab td{padding:3px 8px;border:2px solid #fff;background:#eceeef;font-size:13px}.dtab th{background:#343a40;color:#fff;text-align:center;border:2px solid #fff}
+/* campo */
+.search{display:flex;gap:10px;max-width:760px}.search input{flex:1;font-size:20px;padding:14px 16px;border-radius:8px}
+.reslist .r{display:flex;gap:14px;align-items:center;padding:14px 16px;border:1px solid var(--line);border-radius:8px;background:#fff;margin-bottom:10px;cursor:pointer}
+.reslist .r:hover{border-color:var(--blue)}
+.wiz{max-width:900px}.wsteps{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}.wsteps span{padding:6px 12px;border-radius:16px;background:#e9ecef;font-size:13px}.wsteps span.on{background:var(--blue);color:#fff}.wsteps span.done{background:#d1e7dd;color:#0f5132}
+.wcard{background:#fff;border:1px solid var(--line);border-radius:10px;padding:22px}
+.qbtns{display:flex;gap:12px;margin-top:16px}
+.chk li{list-style:none;margin:8px 0;font-size:17px}.chk{padding:0}.chk input{width:22px;height:22px;vertical-align:-4px;margin-right:10px}
+/* configurazione */
+.cfgt td{padding:4px;border-bottom:1px solid var(--line);font-size:13px;vertical-align:top}.cfgt input,.cfgt textarea{width:100%;font-size:13px;padding:4px 6px}
+.tabs{display:flex;gap:4px;border-bottom:2px solid var(--line);margin-bottom:14px}.tabs button{border:0;background:transparent;padding:9px 14px;font:inherit;cursor:pointer;color:var(--mute);border-bottom:3px solid transparent;margin-bottom:-2px}
+.tabs button.on{color:var(--ink);border-bottom-color:var(--blue);font-weight:600}
+/* report */
+.rep{background:#fff;max-width:900px;margin:0 auto;padding:28px 34px;border:1px solid var(--line)}
+.rep h1{font-size:22px}.rep h3{font-size:15px;margin:18px 0 6px;border-bottom:2px solid #1d2328;padding-bottom:3px}
+.rep table td,.rep table th{border-bottom:1px solid #ddd;font-size:13px;padding:4px 6px}
+.sheet{border:1px solid #bbb;border-radius:6px;padding:14px 16px;margin-bottom:14px;break-inside:avoid}
+.sheet .sh{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #ddd;padding-bottom:6px;margin-bottom:8px}
+.box{display:inline-block;width:15px;height:15px;border:2px solid #555;border-radius:3px;vertical-align:-3px;margin-right:6px}
+/* benessere, grafici, diagnosi massiva */
+.sthead{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:14px}.sthead h1{margin:0}
+.health{display:grid;grid-template-columns:220px minmax(0,1fr);gap:16px;margin-bottom:16px}@media(max-width:900px){.health{grid-template-columns:1fr}}
+.ring{background:#fff;border:1px solid var(--line);border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px}
+.areas{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.area{background:#fff;border:1px solid var(--line);border-top:5px solid var(--green);border-radius:8px;padding:10px 14px;cursor:pointer}.area:hover{border-color:var(--blue)}
+.area.s-GUASTO{border-top-color:var(--red)}.area.s-ATTENZIONE{border-top-color:var(--amber)}
+.area .at{font-weight:600;display:flex;gap:6px;align-items:center}.area .av{font-size:13px;color:var(--mute);margin-top:4px}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:14px}
+.chart{background:#fff;border:1px solid var(--line);border-radius:6px;padding:10px 12px}.chart .ct{display:flex;justify-content:space-between;font-size:14px;margin-bottom:4px}
+.chart svg{width:100%;height:auto;display:block}.ln{fill:none;stroke:var(--blue);stroke-width:2}.thr{stroke:var(--red);stroke-dasharray:5 4;stroke-width:1.2}.thl{font-size:10px;fill:var(--red)}
+.axl{font-size:10px;fill:#8a939b}.gridl{stroke:#eef0f2}.vbad{color:var(--red)}
+.spark{display:flex;gap:10px;align-items:center;justify-content:space-between}.spark svg{width:130px;height:36px}
+.prog{height:22px;background:#e9ecef;border-radius:11px;overflow:hidden;display:flex}.prog i{display:block;height:100%;transition:width .1s}
+.errbtn{display:flex;gap:14px;align-items:center;width:100%;text-align:left;padding:14px 16px;border:2px solid var(--line);border-radius:8px;background:#fff;margin-bottom:10px;cursor:pointer;font:inherit}
+.errbtn:hover{border-color:var(--blue);background:#f5f9ff}.errcode{font-family:Consolas,monospace;font-size:12px;background:#212529;color:#ffc107;padding:2px 7px;border-radius:3px}
+.crumbs{font-size:14px;color:var(--mute);margin-bottom:10px}.crumbs div{margin:3px 0}
+.qbig{font-size:22px;font-weight:600;margin:6px 0 4px}
+.esito{border:2px solid #9fd3b0;background:#f2fbf5;border-radius:10px;padding:16px 18px;margin-bottom:12px}
+.flow{display:flex;align-items:center;gap:4px;margin:6px 0 14px;flex-wrap:wrap}.flow .fs{padding:7px 12px;border-radius:18px;background:#e9ecef;font-size:13px;font-weight:600;color:#5d666e}
+.flow .fs.done{background:#d1e7dd;color:#0f5132}.flow .fs.on{background:var(--blue);color:#fff}.flow .fs.bad{background:var(--red);color:#fff}.flow .fa{color:#adb5bd;font-weight:700}
+.sfbox{white-space:pre-wrap;background:#f6f8fa;border:1px solid var(--line);border-radius:6px;padding:10px 12px;font:12.5px/1.45 Consolas,monospace;margin:10px 0}
+.codebox{white-space:nowrap;font:700 22px Consolas,monospace;border:3px solid #1d2328;padding:4px 10px;border-radius:6px;letter-spacing:1px}
+.ctest{border:2px solid var(--line);border-radius:8px;padding:12px 14px;margin-bottom:12px}.ctest.ok{border-color:#9fd3b0;background:#f2fbf5}.ctest.ko{border-color:#f1c2c2;background:#fdf1f1}
+.ctest .cth{display:flex;justify-content:space-between;gap:10px;margin-bottom:4px}
+.livebox{display:flex;gap:18px;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:6px;padding:8px 12px;margin-top:8px;font-size:14px}
+.areas5{display:flex;gap:2px;background:#2b3035;border-radius:6px;padding:3px;margin-left:12px;align-items:center;flex-wrap:wrap}.areas5 button{border:0;background:transparent;color:#cfd4d9;padding:6px 10px;border-radius:4px;font:inherit;font-size:13px;cursor:pointer;font-weight:600}.areas5 button.on{background:#fff;color:#1d2328}
+.flow5{display:flex;align-items:stretch;gap:6px;margin:10px 0 18px;flex-wrap:wrap}.f5{flex:1;min-width:120px;background:#fff;border:1px solid var(--line);border-top:5px solid #999;border-radius:8px;padding:10px;text-align:center;cursor:pointer}.f5.on{box-shadow:0 0 0 2px var(--blue)}.f5a{display:flex;flex-direction:column;justify-content:center;align-items:center;color:#8a939b;font-weight:700}.f5a small{font-weight:400;font-size:10.5px}
+.fase{display:inline-block;font-size:11px;font-weight:600;padding:1px 7px;border-radius:9px;background:#e7f1ff;color:#0a58ca;margin-left:6px;vertical-align:1px}
+.tl td{font-size:13.5px;vertical-align:top}.mono{font-family:Consolas,monospace}
+.logbox{background:#0f1419;color:#d6dde3;border-radius:6px;padding:10px 12px;font:12px/1.5 Consolas,monospace;max-height:560px;overflow:auto;margin:8px 0}
+.ll{white-space:pre-wrap}.ll .lt{color:#7d8a96}.ll .lv{display:inline-block;width:46px;color:#7d8a96}.ll.l-ERROR{color:#ff8a80}.ll.l-ERROR .lv{color:#ff5252;font-weight:700}.ll.l-WARN{color:#ffd180}.ll.l-WARN .lv{color:#ffab40;font-weight:700}
+.term{background:#0f1419;color:#d6dde3;border-radius:6px;padding:12px 14px;font:12.5px/1.5 Consolas,monospace;white-space:pre-wrap;min-height:360px}
+.toast{pointer-events:none;position:fixed;right:16px;bottom:16px;background:#212529;color:#fff;padding:10px 14px;border-radius:6px;opacity:0;transition:.2s;z-index:30}.toast.on{opacity:.95}
+@media print{#top,#side,.noprint,.toast{display:none!important}#main{padding:0}body{background:#fff}.rep{border:0;padding:0;max-width:none}.sheet{page-break-inside:avoid}}
+@media(max-width:800px){#side{width:58px}#side a span,#side .sec{display:none}#clock{display:none}}
+
+body{font-size:15px}
+#top{gap:10px}#phases{display:flex;gap:2px;background:#2b3035;border-radius:6px;padding:3px;align-items:center;flex-wrap:wrap}
+#phases button{border:0;background:transparent;color:#cfd4d9;padding:7px 11px;border-radius:4px;font:inherit;font-size:13.5px;cursor:pointer;font-weight:600}
+#phases button.on{background:#fff;color:#1d2328}#phases button.off{color:#ffffff66;font-style:italic}#phases button.g2{box-shadow:inset 0 -2px 0 #2a78d6}#phases .sep{width:1px;height:20px;background:#ffffff33;margin:0 4px}
+.safe{margin-left:auto;border:0;border-radius:6px;padding:8px 14px;font:inherit;font-weight:700;cursor:pointer;background:#495057;color:#fff}.safe.on{background:#c0352f;animation:pul 2s infinite}@keyframes pul{50%{box-shadow:0 0 0 4px #c0352f55}}
+#main{max-width:1500px;margin:0 auto;padding:22px 28px}#wrap{display:block}
+.hrow{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px}.simb{font-size:11px;font-weight:700;letter-spacing:.4px;padding:3px 8px;border-radius:4px;background:#fdecec;color:#a52a24;border:1px solid #f1c2c2;white-space:nowrap}.simb.sm{font-size:10px;padding:1px 6px;margin-left:6px}
+.cosa{background:#fff;border:1px solid var(--line);border-left:5px solid #2a78d6;border-radius:6px;padding:10px 14px;font-size:15.5px;max-width:980px}
+.pmap{display:flex;align-items:stretch;gap:6px;margin:6px 0 10px;flex-wrap:wrap}
+.fc{flex:1;min-width:150px;background:#fff;border:2px solid var(--line);border-radius:10px;padding:14px 12px;text-align:center;cursor:pointer;display:flex;flex-direction:column;gap:6px;align-items:center;justify-content:center;transition:.15s}.fc:hover{border-color:#2a78d6;box-shadow:0 4px 14px #2a78d622}
+.fc.off{border-style:dashed;background:#f8f9fa;color:#868e96}.fic{font-size:30px}.fnum{display:flex;flex-direction:column;gap:2px;font-size:13.5px;color:var(--mute)}.fnum b{color:var(--ink);font-size:17px}.fnum .saf{color:#c0352f;font-weight:700}
+.dadef{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:9px;background:#e9ecef;color:#6c757d;letter-spacing:.3px;vertical-align:middle}
+.par{display:flex;flex-direction:column;justify-content:center;align-items:center;color:#adb5bd;font-weight:700;font-size:20px;min-width:34px}.par small{font-size:10.5px;font-weight:400;color:#868e96;text-align:center;line-height:1.1;max-width:70px}
+.l2grp{flex:2.4;min-width:340px;border:2px solid #2a78d6;border-radius:12px;background:#f5f9ff;padding:8px;display:flex;flex-direction:column}.l2t{font-size:12.5px;font-weight:700;color:#2a78d6;padding:0 4px 6px}.l2in{display:flex;gap:6px;flex:1}
+.leg2{display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;color:var(--mute);margin:4px 0 16px}.leg2 i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.ppill{display:inline-block;color:#fff;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:10px;white-space:nowrap}
+.fpill{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:10px;background:#eef0f2;white-space:nowrap}.f-L1{background:#efe7fb;color:#5b2ea6}.f-L2R{background:#e7f1ff;color:#0a58ca}.f-L2C{background:#fff3cd;color:#7a5b00}.f-L3{background:#e9ecef;color:#343a40}
+.mprog{display:flex;gap:3px;margin:2px 0}.mprog i{flex:1;height:6px;border-radius:3px;background:#e9ecef}.mprog i.ok{background:#1e8b42}.mprog i.on{background:#2a78d6}
+.srow{padding:8px 10px;border:1px solid #f1c2c2;background:#fdf6f6;border-left:5px solid #c0352f;border-radius:6px;margin-bottom:6px;cursor:pointer}
+.big4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:0 0 16px}.big4>div{background:#fff;border:1px solid var(--line);border-top:5px solid #2a78d6;border-radius:8px;padding:12px 16px;color:var(--mute);font-size:14px}.big4 span{display:block;font-size:34px;font-weight:700;color:var(--ink);line-height:1.1}
+.big4 .r{border-top-color:#c0352f}.big4 .r span{color:#c0352f}.big4 .o{border-top-color:#d9480f}.big4 .g{border-top-color:#1e8b42}
+.ccards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}.ccard{background:#fff;border:1px solid var(--line);border-left:6px solid #999;border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.ccard .btn{align-self:flex-start;margin-top:4px;padding:10px 16px;font-size:15px;font-weight:600}.cc1{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.cc1 small{margin-left:auto}.cc2{font-size:18px;font-weight:700}.cc3{font-size:14px;color:#495057}
+.tag2{font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:10px;background:#e7f1ff;color:#0a58ca}.tag2.r{background:#fdecec;color:#a52a24}
+.stepper{display:flex;gap:4px;margin:0 0 14px;flex-wrap:wrap}.stepper div{flex:1;min-width:120px;display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px;color:var(--mute)}
+.stepper span{display:inline-flex;width:24px;height:24px;border-radius:50%;background:#e9ecef;align-items:center;justify-content:center;font-weight:700;font-size:12.5px;flex-shrink:0}.stepper .ok span{background:#1e8b42;color:#fff}.stepper .on{border-color:#2a78d6;color:var(--ink);font-weight:600;box-shadow:0 0 0 2px #2a78d633}.stepper .on span{background:#2a78d6;color:#fff}
+.big{font-size:20px;font-weight:600;display:block;margin:6px 0}.btn-xl{min-height:44px}
+.dtabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:12px;border-bottom:2px solid var(--line)}.dtabs button{border:0;background:none;padding:8px 12px;font:inherit;font-size:14px;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px;color:var(--mute);font-weight:600}.dtabs button.on{color:#0a58ca;border-bottom-color:#2a78d6}
+.att{margin-left:8px;font-size:10.5px;border:1px solid #7d8a96;background:none;color:#d6dde3;border-radius:3px;cursor:pointer;padding:0 5px}
+.wz{border:2px solid #9ec5fe;border-radius:8px;padding:12px 14px;background:#f5f9ff}.wz .ty{display:inline-block;font-size:11px;font-weight:700;text-transform:uppercase;padding:1px 7px;border-radius:3px;background:#0a58ca;color:#fff;margin-right:6px}
+.brow{display:grid;grid-template-columns:minmax(130px,1.4fr) 2fr 30px;gap:8px;align-items:center;margin:6px 0;font-size:13.5px}.brow .bar{height:14px}
+.seg{display:inline-flex;border:1px solid #c9cfd6;border-radius:6px;overflow:hidden;flex-wrap:wrap}.seg button{border:0;background:#fff;padding:6px 12px;font:inherit;font-size:13.5px;cursor:pointer}.seg button.on{background:#1d2328;color:#fff}.seg button small{color:inherit;opacity:.7}
+@media(max-width:1000px){.big4{grid-template-columns:repeat(2,1fr)}.l2grp{min-width:100%}}
+
+.ringwrap{background:#fff;border:1px solid var(--line);border-radius:12px;padding:6px;margin-bottom:12px}.ring{width:100%;max-width:1040px;max-height:calc(100vh - 190px);height:auto;display:block;margin:0 auto}.rn{cursor:pointer}.rn:hover circle:first-child{filter:drop-shadow(0 4px 10px #2a78d655);stroke-width:6}
+.vflow{display:none}
+.strip{display:flex;align-items:center;gap:4px;overflow-x:auto;padding:2px 0 12px;margin-bottom:6px;scrollbar-width:thin}.sa{color:#ced4da;font-weight:700}
+.sd{flex-shrink:0;display:flex;align-items:center;gap:6px;border:2px solid var(--c);background:#fff;border-radius:999px;padding:4px 12px 4px 4px;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;color:#343a40}.sd span{display:inline-flex;width:28px;height:28px;border-radius:50%;background:#f1f3f5;align-items:center;justify-content:center}
+.sd.on{background:var(--c);color:#fff}.sd.on span{background:#ffffff33}.sd.off{border-style:dashed;color:#868e96}
+@media(max-width:760px){#top{padding:8px 12px}.brand small{display:none}#main{padding:14px 14px}.ringwrap{display:none}.vflow{display:block;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px}
+ .vrow{display:flex;gap:14px;align-items:center;cursor:pointer}.vrow.off{opacity:.65}.vc{position:relative;width:62px;height:62px;flex-shrink:0;border:4px solid;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:28px;background:#fff}.vrow.off .vc{border-style:dashed}
+ .vs{position:absolute;top:-6px;right:-6px;background:#c0352f;color:#fff;border-radius:50%;width:22px;height:22px;font-size:12px;display:flex;align-items:center;justify-content:center}
+ .varr{margin:2px 0 2px 22px;color:#adb5bd;font-weight:700}.varr small{font-weight:400;color:#868e96;margin-left:8px}
+ .hrow{flex-direction:column}.hidem{display:none}.big4 span{font-size:26px}.stepper div{min-width:46%}}
+
+.assetchip{color:#cfd4d9;font-size:12.5px;padding:0 10px;border-left:1px solid #ffffff33;margin-left:4px;white-space:nowrap}
+.hint2{display:flex;gap:18px;flex-wrap:wrap;margin:0 0 12px;font-size:14px;color:#495057}.hint2 span{background:#fff;border:1px solid var(--line);border-radius:999px;padding:6px 14px}
+.live{border-color:#e03131}.live h5{background:#fff5f5}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#e03131;animation:pul 1.4s infinite}
+.chat{display:flex;flex-direction:column;gap:6px;max-height:260px;overflow:auto;margin-bottom:8px}.msg{max-width:85%;padding:7px 11px;border-radius:12px;font-size:14px;background:#f1f3f5}.msg small{display:block;font-size:11px}.msg.CR{align-self:flex-start;background:#e7f1ff}.msg.T{align-self:flex-end;background:#fff3cd}
+.lrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.lrow>div{flex:1}
+.fbrow{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+@media(max-width:760px){.assetchip{display:none}.fbrow,.lrow{flex-direction:column;align-items:stretch}}
+.ring-p{display:none}@media(max-width:760px){.ringwrap{display:block!important}.ring-l{display:none!important}.ring-p{display:block;max-height:none}.vflow{display:none!important}}@media(max-width:760px){#top{flex-wrap:nowrap;gap:6px}#phases{flex-wrap:nowrap;padding:2px}#phases button{padding:6px 7px;font-size:12px}.safe{padding:7px 9px;font-size:13px;white-space:nowrap}.brand{font-size:17px}}.here{animation:pul2 1.6s infinite}@keyframes pul2{50%{stroke-opacity:.25}}@media(max-width:760px){#phases button{padding:6px 5px;font-size:11.5px}}
+:root{--blue:#1c7ed6;--green:#12b886;--top:#0b1d33}
+#top{background:linear-gradient(100deg,#0b1d33 0%,#0d2b45 55%,#0b4f5c 100%);height:64px;border-bottom:2px solid #15aabf}
+.logo{display:flex;align-items:center;gap:10px;margin-right:6px}.lw{display:flex;flex-direction:column;line-height:1.05}.lw b{font-size:21px;letter-spacing:4px;background:linear-gradient(90deg,#fff,#a5f3fc);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lw small{font-size:9.5px;letter-spacing:2.6px;color:#66d9e8;font-weight:600;margin-top:3px}
+#phases{background:#ffffff14}#phases button.on{background:#e3fafc;color:#0b1d33}
+.btn-p{background:#1c7ed6}.btn-g{background:#12b886}
+.big4>div{border-top-color:#15aabf}.cosa{border-left-color:#15aabf}.kpi{border-top-color:#15aabf}
+.f-L1{background:#efe9ff;color:#5f3dc4}.f-L2R{background:#e7f5ff;color:#1864ab}.f-L2C{background:#e6fcf5;color:#087f5b}.f-L3{background:#edf2ff;color:#364fc7}.f-RMA{background:#e3fafc;color:#0b7285}
+.l2grp,.wz{border-color:#74c0fc}
+.carta{max-width:900px}.cartah{display:flex;justify-content:space-between;gap:12px;background:linear-gradient(100deg,#0b1d33,#0b4f5c);color:#fff;border-radius:10px;padding:16px 20px;margin-bottom:12px}.cartah h1{color:#fff;margin:2px 0;font-size:26px;letter-spacing:1px}.ck{font-size:11px;letter-spacing:2px;color:#66d9e8;font-weight:700;text-transform:uppercase}
+.cstate{background:#ffffff1a;border-radius:8px;padding:8px 12px;text-align:right;align-self:center}.cstate small{color:#c5f6fa}
+.cflow{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 6px}.cflow span{flex:1;min-width:84px;text-align:center;border:2px dashed #ced4da;border-radius:999px;padding:6px 4px;font-size:18px;color:#adb5bd}.cflow span small{display:block;font-size:11px}.cflow span.y{border-style:solid;border-color:var(--c);color:#212529}.cflow span.now{background:var(--c);color:#fff}.cflow span.now small{color:#fff}
+@media print{.cartah{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+@media(max-width:760px){.lw small{display:none}.lw b{font-size:17px;letter-spacing:2px}.logo svg{width:26px;height:26px}#top{height:56px}}
+@media(max-width:760px){.sl{display:none}.lw b{letter-spacing:1px;font-size:16px}.logo{gap:6px;margin-right:2px}}.spk{display:inline-block;background:linear-gradient(135deg,#15aabf,#7048e8);-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:800}
+.card.ai{border-color:#99e9f2}.card.ai h5{background:linear-gradient(90deg,#e3fafc,#f3f0ff)}.ccard.ai{border-left-color:#7048e8}
+.aic{margin-bottom:10px}.aih{display:flex;justify-content:space-between;font-size:14.5px}.aih span{font-weight:700;color:#5f3dc4}.aic .bar{height:8px;margin:3px 0}</style>
+</head>
+<body>
+<div id="top"><span class="logo"><svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true"><defs><linearGradient id="lg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3bc9db"/><stop offset="1" stop-color="#69db7c"/></linearGradient></defs><circle cx="20" cy="20" r="17" fill="none" stroke="url(#lg1)" stroke-width="3" stroke-dasharray="80 27" transform="rotate(-60 20 20)"/><path d="M22 7 12 22h7l-2 11 11-16h-7z" fill="url(#lg1)"/></svg><span class="lw"><b>NEXUS</b><small>E-MOBILITY SERVICE DASHBOARD</small></span></span><div id="phases"></div><button id="safebtn" class="safe"></button></div>
+<div id="wrap"><main id="main"></main></div><div class="toast" id="toast"></div>
+<script>
+/* NEXUS 0.6 · mockup del processo a fasi, diagnostica L2 e allarmi prioritari. Tutti i dati sono SIMULATI. */
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(t.h);t.h=setTimeout(()=>t.classList.remove("on"),2800)}
+function rng(seed){let s=seed>>>0;return()=>{s=(s+0x6D2B79F5)>>>0;let t=s;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
+const now=()=>new Date().toLocaleString("it-IT",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
+
+/* ---------------------------------------------------------------- fasi del processo */
+const FASI=[
+ {k:"PROD",n:"Fabbrica",ic:"🏭",def:false,cosa:"Da definire. Proposta: carta d'identità della stazione (seriale, configurazione e firmware di fabbrica) ed esito del collaudo di fine linea."},
+ {k:"INST",n:"Installazione",ic:"🔌",def:false,cosa:"Da definire. Proposta: checklist di messa in servizio, prima lettura completa, prova di ricarica, verbale; guasti nei primi 30 giorni marcati «infantili»."},
+ {k:"L1",n:"L1 Customer Care",ic:"📞",def:true,cosa:"Ricevi la chiamata, leggi la colonnina, fai le operazioni base. Se non si risolve, passi il caso alla Control Room.",passi:["Apertura","Lettura","Domande al cliente","Comandi base","Esito"]},
+ {k:"L2R",n:"L2 Control Room",ic:"🖥",def:true,grp:"L2",cosa:"Analizzi da remoto con la diagnostica approfondita. Risolvi da remoto, oppure mandi la ditta o passi all'Ingegneria.",passi:["Presa in carico","Diagnostica approfondita","Comandi e verifica","Decisione"]},
+ {k:"L2C",n:"L2 Ditte in campo",ic:"🔧",def:true,grp:"L2",cosa:"Sei sul posto: verifichi la stazione, segui il wizard, cambi i componenti e fai il collaudo obbligatorio.",passi:["Arrivo","Diagnosi guidata","Componenti","Collaudo","Esito"]},
+ {k:"RMA",n:"RMA · Riparazione",ic:"🛠",def:true,cosa:"Quello che non si ripara in campo torna indietro: la stazione o il componente rimosso passa dal magazzino al riparatore o alla fabbrica, con tutta la storia del caso.",passi:["Ingresso a magazzino","Diagnosi al banco","Riparazione","Collaudo al banco","Rientro"]},
+ {k:"L3",n:"L3 Ingegneria",ic:"🔬",def:true,cosa:"Ricevi i casi complessi e tutti i casi safety. Confermi la safety, analizzi le cause e validi schede e wizard.",passi:["Presa in carico","Analisi","Conferma safety","Chiusura"]}];
+const FASE=k=>FASI.find(f=>f.k===k);
+
+/* ---------------------------------------------------------------- priorità e guasti (classi P1-P4 della proposta) */
+const PRI={P1:{n:"Safety",c:"#c0352f",bg:"#fdecec",d:"rischio per persone o cose"},P2:{n:"Stazione ferma",c:"#f59f00",bg:"#fff1e6",d:"il cliente non ricarica"},P3:{n:"Degrado",c:"#0ca678",bg:"#fff8e1",d:"funziona ma peggiora"},P4:{n:"Informativo",c:"#6c757d",bg:"#f1f3f5",d:"da tenere d'occhio"}};
+const GUASTI={
+ CTT:{p:"P1",t:"Contattore incollato",cod:"ALARM CONTACTOR FAILURE",az:"Mettere la presa fuori servizio"},
+ TEMP:{p:"P1",t:"Temperatura della testa troppo alta",cod:"WARNING HEAD TEMPERATURE",az:"Verificare ventola e riscaldatore"},
+ TAMP:{p:"P1",t:"Sportello aperto da oltre 24 ore",cod:"WARNING ANTITAMPER",az:"Sopralluogo: possibile effrazione"},
+ BRUC:{p:"P1",t:"Segni di bruciatura sulla presa",cod:"SEGNALAZIONE SAFETY (operatore)",az:"Presa fuori servizio, sostituzione"},
+ PAG:{p:"P2",t:"Colonnina non raggiungibile",cod:"ALARM PAGE UNREACHABLE",az:"Verificare alimentazione e rete"},
+ MCB:{p:"P2",t:"Magnetotermico aperto",cod:"ALARM BREAKER OPEN",az:"Richiudere e provare; se riscatta, sostituire"},
+ DSP:{p:"P2",t:"Schermo non comunica",cod:"ALARM DISPLAY COMMUNICATION",az:"Controllare cavo schermo"},
+ RFID:{p:"P2",t:"Lettore tessere non funziona",cod:"ALARM RFID COMMUNICATION",az:"Controllare connettore lettore"},
+ MDM:{p:"P3",t:"Modem non connesso",cod:"WARNING MODEM",az:"Riavvio modem, poi antenna"},
+ USB:{p:"P3",t:"La scheda della testa si scollega",cod:"WARNING AUX USB",az:"Controllare cavo USB testa"},
+ SCAP:{p:"P3",t:"Supercondensatore scarico",cod:"WARNING SUPERCAP",az:"Programmare sostituzione"},
+ LOG:{p:"P4",t:"Molti errori nel log",cod:"INFO CP LOG ERRORS",az:"Da analizzare"}};
+const pPill=p=>`<span class="ppill" style="background:${PRI[p].c}">${p} · ${PRI[p].n}</span>`;
+
+/* ---------------------------------------------------------------- dati simulati: stazioni, allarmi, casi */
+const COMUNI=["Milano","Roma","Torino","Napoli","Bologna","Firenze","Bari","Verona","Genova","Padova"],VIE=["Via Roma","Viale Monza","Corso Francia","Via Tuscolana","Via Emilia","Via Toledo","Piazza Garibaldi","Via Nazionale"],FW=["29.1.19","29.1.17","28.4.2"];
+const r=rng(606);const ST=Array.from({length:48},(_,i)=>({id:"JP21-"+String(1101+i),comune:COMUNI[i%10],ind:VIE[Math.floor(r()*8)]+" "+(1+Math.floor(r()*120)),cuid:"N.22XP"+(4000+i*37).toString(36).toUpperCase()+"AN0"+(1200+i),fw:FW[r()<.55?0:r()<.8?1:2]}));
+ST.forEach((s,i)=>s.sn="SN-"+s.comune.slice(0,2).toUpperCase()+"-"+(4100000+i*37));
+const AL=[];const add=(si,g,ore,n)=>AL.push({st:ST[si],g,ore,n:n??null});
+[[0,"CTT",3,1],[1,"TEMP",7],[2,"TAMP",30],[3,"BRUC",1,0],[4,"CTT",52,0],[5,"PAG",5],[6,"MCB",14,0],[7,"DSP",40],[8,"RFID",20],[9,"PAG",70],[10,"MCB",2,1],[11,"DSP",9],[12,"MDM",26],[13,"USB",90],[14,"SCAP",300],[15,"MDM",4],[16,"USB",33],[17,"LOG",12],[18,"RFID",61],[19,"DSP",120],[20,"MDM",48],[21,"USB",15],[22,"TEMP",2],[23,"LOG",80]].forEach(a=>add(...a));
+const TOBJ={P1:4,P2:24,P3:120,P4:720}; // tempi obiettivo in ore: proposta da validare
+const durata=o=>o<1?"meno di 1 h":o<48?o+" h":Math.round(o/24)+" giorni";
+
+let NC=50;const CASI=[];
+function caso(si,g,fase,step,extra){const s=ST[si],G=GUASTI[g];const c={id:"CASO-2026-"+String(NC++).padStart(4,"0"),st:s,g,p:G.p,fase,step,safety:G.p==="P1",aperto:extra?.aperto||"28/11 "+String(8+(NC%9)).padStart(2,"0")+":"+String(10+NC%50).padStart(2,"0"),fonte:extra?.fonte||"Telefono",sintomo:extra?.sintomo||G.t,
+  storia:[{t:"28/11 08:12",f:"L1",x:"Caso aperto: "+(extra?.sintomo||G.t),e:"•"}],inArrivo:!!extra?.arrivo};
+  if(fase!=="L1")c.storia.push({t:"28/11 08:20",f:"L1",x:"Lettura: "+G.t+" ("+G.cod+")",e:"⛔"},{t:"28/11 08:25",f:"L1",x:"Riavvio colonnina: DISCREPANZA, errore ancora presente",e:"⛔"},{t:"28/11 08:27",f:"L1",x:"Inoltrato a L2 Control Room",e:"•"});
+  if(["L2C","L3"].includes(fase))c.storia.push({t:"28/11 09:05",f:"L2R",x:"Diagnostica approfondita: "+G.t,e:"⛔"},{t:"28/11 09:15",f:"L2R",x:fase==="L3"?"Passato all'Ingegneria: "+(c.safety?"caso safety":"caso complesso"):"Ordine di lavoro WO-5"+NC+" alla ditta",e:"•"});
+  if(c.safety)c.storia.push({t:"28/11 09:16",f:"L2R",x:"Segnalato a L3 per safety",e:"⚠"});
+  CASI.push(c);return c}
+caso(8,"RFID","L1",1,{sintomo:"La tessera non viene letta"});
+caso(11,"DSP","L1",3,{sintomo:"Lo schermo è nero",fonte:"Chat"});
+caso(7,"DSP","L2R",1,{arrivo:true});
+caso(6,"MCB","L2R",1,{sintomo:"La presa sinistra non eroga"});
+caso(12,"MDM","L2R",2,{fonte:"Dashboard control room",sintomo:"Modem non connesso da 26 ore"});
+caso(0,"CTT","L2C",0,{arrivo:true,sintomo:"La presa destra resta bloccata"});
+caso(5,"PAG","L2C",2,{sintomo:"La colonnina non si avvia"});
+caso(4,"CTT","L3",1,{sintomo:"Presa sinistra in tensione a riposo"});
+caso(13,"USB","L3",1,{fonte:"Diagnosi di flotta",sintomo:"Testa che si scollega più volte al giorno"});
+caso(9,"PAG","RMA",1,{sintomo:"Stazione sostituita: scheda principale bruciata"});
+caso(19,"DSP","RMA",0,{arrivo:true,sintomo:"Schermo rimosso in campo"});
+caso(3,"BRUC","L2C",1,{sintomo:"Odore di bruciato dalla presa"});
+const casoOf=al=>CASI.find(c=>c.st.id===al.st.id&&c.g===al.g&&c.fase!=="CHIUSO");
+
+/* ---------------------------------------------------------------- stato dell'interfaccia */
+const R={page:"processo",fase:"L2R",cid:null,dtab:"pan",pf:"",att:[]};
+function go(p,x){R.page=p;R.carta=null;if(p!=="caso")R.crview=null;R.cnew=false;if(x!==undefined)(p==="caso"?R.cid=x:R.fase=x);render();scrollTo(0,0)}
+const casiIn=k=>CASI.filter(c=>c.fase===k);
+const alSafety=()=>AL.filter(a=>a.g&&GUASTI[a.g].p==="P1");
+
+/* ---------------------------------------------------------------- pagina 1: mappa del processo */
+function cnt(k){const L=casiIn(k);return {aperti:L.filter(c=>!c.inArrivo).length,arr:L.filter(c=>c.inArrivo).length,saf:L.filter(c=>c.safety).length}}
+function fcard(f){if(!f.def)return `<div class="fc off" data-fase="${f.k}"><div class="fic">${f.ic}</div><b>${f.n}</b><span class="dadef">da definire</span></div>`;
+  const k=cnt(f.k);return `<div class="fc" data-fase="${f.k}"><div class="fic">${f.ic}</div><b>${f.n}</b><div class="fnum"><span><b>${k.aperti}</b> da lavorare</span><span><b>${k.arr}</b> in arrivo</span>${k.saf?`<span class="saf">⚠ ${k.saf} safety</span>`:""}</div></div>`}
+const RING=["PROD","INST","L1","L2R","L2C","L3","RMA"],RLAB={PROD:"consegna",INST:"in esercizio",L1:"non risolve",L2R:"serve il campo",L2C:"complesso o safety",L3:"non riparabile",RMA:"rientro in fabbrica"},RCOL={PROD:"#adb5bd",INST:"#adb5bd",L1:"#7048e8",L2R:"#1c7ed6",L2C:"#0ca678",L3:"#364fc7",RMA:"#15aabf"};
+function ring(pt,S){const W=pt?620:980,H=pt?1000:600,cx=W/2,cy=H/2,rx=pt?205:370,ry=pt?370:215,R0=pt?66:60,N=RING.length,ang=i=>(180+i*360/N)*Math.PI/180,P=i=>[cx+rx*Math.cos(ang(i)),cy+ry*Math.sin(ang(i))],d=pt?0.3:0.2,mk=pt?"rap":"ra";
+  const at=(a)=>[cx+rx*Math.cos(a),cy+ry*Math.sin(a)];let arcs="",labs="";
+  RING.forEach((k,i)=>{const a0=ang(i)+d,a1=ang(i+1)-d,[x0,y0]=at(a0),[x1,y1]=at(a1),am=(ang(i)+ang(i+1))/2,fk={L2R:.6,RMA:.66}[k]||1.17,lx=pt?cx+rx*.55*Math.cos(am):cx+rx*fk*Math.cos(am),ly=pt?cy+ry*.62*Math.sin(am):cy+ry*(fk===1.17?1.22:fk)*Math.sin(am);
+    arcs+=`<path d="M${x0.toFixed(1)} ${y0.toFixed(1)}A${rx} ${ry} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}" fill="none" stroke="${k==="RMA"?"#15aabf":"#adb5bd"}" stroke-width="3" ${k==="RMA"||k==="L3"?'stroke-dasharray="7 6"':""} marker-end="url(#${mk})"/>`;
+    if(!pt&&!S)labs+=`<text x="${lx.toFixed(0)}" y="${ly.toFixed(0)}" text-anchor="middle" font-size="15" fill="#868e96">${RLAB[k]}</text>`});
+  const [a,b]=[P(3),P(4)];const hull=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#1c7ed6" stroke-opacity=".10" stroke-width="${R0*2+34}" stroke-linecap="round"/><text x="${(a[0]+b[0])/2+(pt?84:92)}" y="${(a[1]+b[1])/2+6}" font-size="16" font-weight="700" fill="#1c7ed6">L2</text>`;
+  const nodes=RING.map((k,i)=>{const f=FASE(k),[x,y]=P(i),col=RCOL[k];if(S){const q=S.node(k),on=R.sfil===k;return `<g class="rn" data-sfil="${k}">${q.here?`<circle class="here" cx="${x}" cy="${y}" r="${R0+12}" fill="none" stroke="${q.saf?"#c0352f":"#1c7ed6"}" stroke-width="4"/>`:""}<circle cx="${x}" cy="${y}" r="${R0}" fill="${on?col:q.n?"#fff":"#f8f9fa"}" fill-opacity="${on?.15:1}" stroke="${col}" stroke-width="${q.n?4:2}" ${q.n?"":'stroke-dasharray="6 5"'}/>
+   <text x="${x}" y="${y-12}" text-anchor="middle" font-size="30" ${q.n?"":'opacity=".45"'}>${f.ic}</text><text x="${x}" y="${y+28}" text-anchor="middle" font-size="24" font-weight="700" fill="${q.n?"#1d2328":"#adb5bd"}">${q.n}</text>
+   ${q.saf?`<circle cx="${x+R0*.72}" cy="${y-R0*.72}" r="15" fill="#c0352f"/><text x="${x+R0*.72}" y="${y-R0*.72+5}" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">!</text>`:""}
+   <text x="${x}" y="${y+R0+24}" text-anchor="middle" font-size="16.5" font-weight="700" fill="#1d2328">${f.n}</text>${q.here?`<text x="${x}" y="${y+R0+44}" text-anchor="middle" font-size="14" font-weight="700" fill="${q.saf?"#c0352f":"#1c7ed6"}">● adesso qui</text>`:q.sub?`<text x="${x}" y="${y+R0+42}" text-anchor="middle" font-size="13" fill="#868e96">${q.sub}</text>`:""}</g>`}const c=f.def?cnt(k):null;return `<g class="rn" data-fase="${k}"><circle cx="${x}" cy="${y}" r="${R0}" fill="${f.def?"#fff":"#f8f9fa"}" stroke="${col}" stroke-width="${f.def?4:3}" ${f.def?"":'stroke-dasharray="6 5"'}/>
+   <text x="${x}" y="${y-(f.def?12:4)}" text-anchor="middle" font-size="30">${f.ic}</text>${f.def?`<text x="${x}" y="${y+28}" text-anchor="middle" font-size="24" font-weight="700" fill="#1d2328">${c.aperti+c.arr}</text>`:`<text x="${x}" y="${y+30}" text-anchor="middle" font-size="13" fill="#868e96">da definire</text>`}
+   ${c&&c.saf?`<circle cx="${x+R0*.72}" cy="${y-R0*.72}" r="15" fill="#c0352f"/><text x="${x+R0*.72}" y="${y-R0*.72+5}" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">${c.saf}</text>`:""}
+   ${c&&c.arr?`<circle cx="${x+R0*.72}" cy="${y+R0*.72}" r="13" fill="#1c7ed6"/><text x="${x+R0*.72}" y="${y+R0*.72+5}" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">${c.arr}</text>`:""}
+   <text x="${x}" y="${y+R0+24}" text-anchor="middle" font-size="16.5" font-weight="700" fill="#1d2328">${f.n}</text></g>`}).join("");
+  const tot=CASI.filter(c=>c.fase!=="CHIUSO").length,cen=S?S.center:[tot,"casi aperti"];
+  return `<svg class="ring ${pt?"ring-p":"ring-l"}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Flusso del caso dalla fabbrica alla fabbrica"><defs><marker id="${mk}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#adb5bd"/></marker></defs>${hull}${arcs}${labs}
+   <text x="${cx}" y="${cy-18}" text-anchor="middle" font-size="${S?30:44}" font-weight="700" fill="#1d2328">${cen[0]}</text><text x="${cx}" y="${cy+10}" text-anchor="middle" font-size="16" fill="#868e96">${cen[1]}</text>
+   ${pt?"":`<text x="${cx}" y="${cy+44}" text-anchor="middle" font-size="15" fill="#868e96">${S?S.hint:"tocca un tondo per entrare nella fase"}</text>`}${nodes}</svg>`}
+function vflow(){return `<div class="vflow">${RING.map((k,i)=>{const f=FASE(k),c=f.def?cnt(k):null;return `<div class="vrow ${f.def?"":"off"}" data-fase="${k}"><div class="vc" style="border-color:${RCOL[k]}">${f.ic}${c&&c.saf?`<b class="vs">${c.saf}</b>`:""}</div><div><b>${f.n}</b><br><small>${f.def?`${c.aperti} da lavorare · ${c.arr} in arrivo${c.saf?` · <span style="color:#c0352f;font-weight:700">${c.saf} safety</span>`:""}`:"da definire"}</small></div></div><div class="varr">↓ <small>${RLAB[k]}</small></div>`}).join("")}<div class="varr">↺ <small>il giro si chiude in fabbrica</small></div></div>`}
+function processo(){const L=CASI.filter(c=>c.fase!=="CHIUSO").sort((a,b)=>a.p.localeCompare(b.p));
+  return `<div class="hrow"><div><h1>Il flusso del caso</h1><div class="sub">Dalla fabbrica alla fabbrica. Il numero nel tondo sono i casi della fase; <span style="color:#c0352f;font-weight:700">●</span> safety, <span style="color:#1c7ed6;font-weight:700">●</span> in arrivo.</div></div>${mock()}</div>
+  <div class="ringwrap">${ring()}${ring(true)}</div><div class="hint2"><span>📡 <b>${CAMP.filter(c=>c.stato==="attiva").length} campagne attive</b> alimentano la Control Room <a href="#" data-p2="campagne">vedi</a></span><span>🧩 Stesso processo per <b>ogni asset</b>: oggi colonnine 2.1 <a href="#" data-p2="asset">come</a></span></div>${vflow()}
+  <div class="leg2">${Object.entries(PRI).map(([k,p])=>`<span><i style="background:${p.c}"></i>${k} ${p.n}: ${p.d}</span>`).join("")}</div>
+  <div class="grid2"><div class="card"><h5>Dove sono i casi adesso <small>${L.length} aperti</small></h5><div class="bd" style="padding:0"><table class="lines">${L.map(c=>`<tr class="clk" data-caso="${c.id}"><td style="width:6px;padding:0;background:${PRI[c.p].c}"></td><td><b>${esc(c.st.id)}</b> <small>${esc(c.st.comune)}</small><br>${esc(GUASTI[c.g].t)}</td><td>${fasePill(c.fase)}${c.inArrivo?' <small>in arrivo</small>':""}</td><td class="hidem" style="width:180px">${prog(c)}</td></tr>`).join("")}</table></div></div>
+  <div class="card"><h5>⚠ Safety aperti <small>${alSafety().length}</small></h5><div class="bd">${alSafety().map(a=>`<div class="srow" data-st="${a.st.id}"><b>${esc(GUASTI[a.g].t)}</b><br><small>${esc(a.st.id)} · ${esc(a.st.comune)} · aperto da ${durata(a.ore)}${a.ore>TOBJ.P1?' · <b style="color:var(--red)">oltre il tempo obiettivo</b>':""}</small></div>`).join("")}<div class="qbtns"><button class="btn btn-r" data-p2="allarmi">Vai agli allarmi prioritari ›</button></div></div></div></div>`}
+function strip(cur){return `<div class="strip">${RING.map((k,i)=>{const f=FASE(k);return `${i?'<span class="sa">›</span>':""}<button class="sd ${k===cur?"on":""} ${f.def?"":"off"}" data-fase="${k}" style="--c:${RCOL[k]}"><span>${f.ic}</span>${f.n.replace("RMA · ","")}</button>`}).join("")}</div>`}
+const fasePill=k=>{const f=FASE(k);return `<span class="fpill f-${k}">${f.ic} ${f.n}</span>`};
+function prog(c){const f=FASE(c.fase);if(!f.passi)return "";return `<div class="mprog">${f.passi.map((p,i)=>`<i class="${i<c.step?"ok":i===c.step?"on":""}" title="${esc(p)}"></i>`).join("")}</div><small>${esc(f.passi[c.step]||"")}</small>`}
+
+/* ---------------------------------------------------------------- pagina 2: la fase */
+function fasePage(){const f=FASE(R.fase);if(!f.def)return strip(f.k)+placeholder(f);const L=casiIn(f.k).sort((a,b)=>(b.inArrivo-a.inArrivo)||a.p.localeCompare(b.p)),k=cnt(f.k);
+  const chiusi={L1:3,L2R:5,L2C:2,L3:1,RMA:1}[f.k];
+  return strip(f.k)+`<div class="hrow"><div><h1>${f.ic} ${f.n}</h1><div class="cosa"><b>Cosa fai qui.</b> ${esc(f.cosa)}</div></div>${mock()}</div>
+  <div class="big4"><div><span>${k.aperti}</span>da lavorare</div><div><span>${k.arr}</span>in arrivo</div><div class="${k.saf?"r":""}"><span>${k.saf}</span>safety</div><div class="g"><span>${chiusi}</span>chiusi oggi</div></div>
+  ${f.k==="L1"?'<div class="qbtns" style="margin:0 0 12px"><button class="btn btn-p btn-xl" data-nuovo="1">📞 Nuova chiamata</button></div>':""}
+  ${f.k==="L2R"?inCampo():""}${f.k==="L3"?feedCard():""}<div class="ccards">${L.map(cardCaso).join("")||'<p class="mute">Nessun caso in questa fase.</p>'}</div>`}
+function nextAct(c){if(c.inArrivo)return "Importa e apri";return {L1:["Leggi la colonnina","Leggi la colonnina","Fai le domande","Registra il comando","Decidi l'esito"],L2R:["Prendi in carico","Apri la diagnostica","Verifica il comando","Decidi"],L2C:["Sono sul posto","Segui il wizard","Registra i componenti","Fai il collaudo","Chiudi"],L3:["Prendi in carico","Analizza","Conferma la safety","Chiudi"],RMA:["Registra l'ingresso","Diagnosi al banco","Registra la riparazione","Collaudo al banco","Rientro"]}[c.fase][c.step]||"Apri"}
+function cardCaso(c){return `<div class="ccard" style="border-left-color:${PRI[c.p].c}"><div class="cc1">${pPill(c.p)}${c.inArrivo?'<span class="tag2">📥 in arrivo</span>':""}<small>${esc(c.aperto)}</small></div>
+  <div class="cc2">${esc(GUASTI[c.g].t)}</div><div class="cc3">${esc(c.st.id)} · ${esc(c.st.comune)}, ${esc(c.st.ind)}</div><div class="cc3"><small>«${esc(c.sintomo)}» · ${esc(c.fonte)}</small></div>
+  ${prog(c)}<button class="btn btn-p" data-caso="${c.id}">${nextAct(c)} ›</button></div>`}
+function placeholder(f){return `<div class="hrow"><div><h1>${f.ic} ${f.n} <span class="dadef">da definire</span></h1><div class="cosa">${esc(f.cosa)}</div></div>${mock()}</div>
+  <div class="card" style="max-width:860px"><h5>Cosa potrebbe esserci (da decidere insieme)</h5><div class="bd"><ul>${f.k==="PROD"?"<li>Carta d'identità della stazione: seriale, CUID, configurazione .ini e firmware di fabbrica</li><li>Esito del collaudo di fine linea (prove, operatore, data)</li><li>Riferimento per il confronto .ini in campo: cosa è cambiato rispetto alla fabbrica</li><li>Lotto dei componenti principali, utile alle RCA dell'Ingegneria</li>":"<li>Checklist di messa in servizio (alimentazione, rete, configurazione)</li><li>Prima lettura completa della stazione e prova di ricarica sulle due prese</li><li>Verbale di installazione allegato</li><li>Guasti nei primi 30 giorni marcati «infantili» nelle dashboard</li>"}</ul><p class="mute" style="margin-bottom:0">Chi la userebbe: ${f.k==="PROD"?"costruttore e qualità":"installatore e Control Room"}. Domanda aperta: quali dati esistono già e in quale sistema.</p></div></div>`}
+
+/* ---------------------------------------------------------------- pagina 3: il caso */
+function casoPage(){const c=CASI.find(x=>x.id===R.cid);if(!c)return "";const f=FASE(c.fase)||FASE("L3"),G=GUASTI[c.g];
+  return strip(c.fase)+`<div class="filters"><button class="btn btn-o btn-sm" data-back="1">‹ ${f.n}</button><span style="flex:1"></span><button class="btn btn-r btn-sm" data-safety="1" ${c.safety?"disabled":""}>⚠ Segnala safety</button><button class="btn btn-o btn-sm">📝 Statino</button></div>
+  <div class="sthead"><h1>${c.id}</h1>${pPill(c.p)} ${fasePill(c.fase)}${c.safety?'<span class="tag2 r">safety: conferma L3 obbligatoria</span>':""}</div>
+  <div class="cosa" style="margin-bottom:10px"><b>${esc(G.t)}</b> · ${esc(c.st.id)} · ${esc(c.st.comune)}, ${esc(c.st.ind)} · CUID ${esc(c.st.cuid)} · firmware CP ${esc(c.st.fw)}<br><small>«${esc(c.sintomo)}» · ${esc(c.fonte)} · aperto ${esc(c.aperto)}</small></div>
+  ${f.passi?`<div class="stepper">${f.passi.map((p,i)=>`<div class="${i<c.step?"ok":i===c.step?"on":""}"><span>${i<c.step?"✓":i+1}</span>${esc(p)}</div>`).join("")}</div>`:""}
+  <div class="grid2"><div>${({L1:workL1,L2R:workL2R,L2C:workL2C,L3:workL3,RMA:workRMA}[c.fase]||(()=>'<div class="note">Caso chiuso.</div>'))(c)}</div>
+  <div>${c.fase==="L2C"&&!c.inArrivo?livePanel(c,R.crview===c.id):""}<div class="card"><h5>Storia del caso <small>${c.storia.length} attività</small></h5><div class="bd" style="padding:0 8px"><table class="lines">${c.storia.map(a=>`<tr><td style="width:84px"><small>${esc(a.t)}</small></td><td style="width:44px">${fasePill2(a.f)}</td><td>${a.e} ${esc(a.x)}</td></tr>`).join("")}</table></div></div></div></div>`}
+const fasePill2=k=>`<span class="fpill f-${k}" style="padding:1px 6px">${FASE(k)?.ic||""}</span>`;
+function avanza(c,txt,e,fasek){c.storia.push({t:now(),f:fasek||c.fase,x:txt,e:e||"•"});c.inArrivo=false;const f=FASE(c.fase);if(f.passi&&c.step<f.passi.length-1)c.step++}
+function sposta(c,dest,txt){if(dest==="PROD"){c.storia.push({t:now(),f:c.fase,x:"Rientro in fabbrica: il giro si chiude",e:"↺"});c.fase="CHIUSO";toast("Rientro in fabbrica registrato");go("processo");return}c.storia.push({t:now(),f:c.fase,x:txt,e:"•"});c.fase=dest;c.step=0;c.inArrivo=true;toast("Pacchetto inviato a "+FASE(dest).n);go("fase",R.fase)}
+function workL1(c){return `<div class="card"><h5>📞 ${FASE("L1").passi[c.step]}</h5><div class="bd">
+  ${c.step<=1?`<p>Leggi lo stato della colonnina: il tool legge la pagina di stato e i controlli SSH in sola lettura.</p><button class="btn btn-p btn-xl" data-adv="Lettura: ${esc(GUASTI[c.g].t)} (${esc(GUASTI[c.g].cod)})|⛔">↻ Leggi la colonnina</button>`
+  :c.step===2?`<p class="big">Lo schermo della colonnina è acceso?</p><div class="qbtns"><button class="btn btn-g btn-xl" data-adv="Domanda: schermo acceso? Sì">Sì</button><button class="btn btn-r btn-xl" data-adv="Domanda: schermo acceso? No">No</button></div>`
+  :c.step===3?`<p>Esegui il riavvio con il Backend CM, poi registralo qui: il tool rilegge la colonnina e dice se ha funzionato.</p><button class="btn btn-p btn-xl" data-adv="Riavvio colonnina: DISCREPANZA, errore ancora presente|⛔">Registra «Riavvio colonnina» e verifica</button>`
+  :`<div class="note">La rilettura dopo il riavvio mostra ancora l'errore: il problema non si risolve da remoto in L1.</div><div class="qbtns"><button class="btn btn-p btn-xl" data-move="L2R">Passa alla Control Room ›</button><button class="btn btn-o" data-chiudi="1">Risolto da L1</button></div>`}</div></div>`}
+const DTABS=[["pan","Panoramica"],["all","Allarmi"],["pre","Prese"],["pag","Pagina di stato"],["log","Log"],["net","Rete e modem"],["ini","Configurazione"]];
+function diag(c){const G=GUASTI[c.g],t=R.dtab;let b="";
+  if(t==="pan")b=`<div class="kpis">${[["Alimentazione","OK","ok"],["Comunicazione",c.g==="MDM"||c.g==="PAG"?"KO":"OK",c.g==="MDM"||c.g==="PAG"?"bad":"ok"],["Prese",["MCB","CTT","BRUC"].includes(c.g)?"1 in guasto":"OK",["MCB","CTT","BRUC"].includes(c.g)?"bad":"ok"],["Testa",["USB","TEMP"].includes(c.g)?"anomalia":"OK",["USB","TEMP"].includes(c.g)?"warn":"ok"],["Schermo",c.g==="DSP"?"KO":"OK",c.g==="DSP"?"bad":"ok"]].map(([l,v,k])=>`<div class="kpi ${k}"><div class="kl">${l}</div><div class="kv" style="font-size:20px">${v}</div></div>`).join("")}</div>
+   <div class="note"><b>Cosa dice la diagnostica:</b> ${esc(G.t)}. ${esc(G.az)}.</div><small>Ultima lettura completa: oggi ${now()} · pagina di stato + 14 controlli SSH ${badge()}</small>`;
+  if(t==="all")b=`<table class="lines"><tr><th>Priorità</th><th>Allarme</th><th>Codice</th><th>Da</th></tr><tr><td>${pPill(G.p)}</td><td>${esc(G.t)}</td><td class="mono">${esc(G.cod)}</td><td>${durata(AL.find(a=>a.st.id===c.st.id)?.ore||3)}</td></tr><tr><td>${pPill("P4")}</td><td>Molti errori nel log</td><td class="mono">INFO CP LOG ERRORS</td><td>2 giorni</td></tr></table>`;
+  if(t==="pre")b=`<div class="grid3">${[0,1].map(n=>{const ko=["MCB","CTT","BRUC"].includes(c.g)&&n===(c.g==="CTT"?1:0);return `<div class="card"><h5>Presa ${n?"destra (1)":"sinistra (0)"} ${ko?'<span class="ppill" style="background:#c0352f">guasto</span>':'<span class="ppill" style="background:#1e8b42">ok</span>'}</h5><div class="bd"><table class="lines"><tr><td>Stato</td><td class="mono">${ko?(c.g==="MCB"?"FAULTED":"IDLE"):"IDLE"}</td></tr><tr><td>Contattore</td><td class="mono">${ko&&c.g==="CTT"?"CLOSE ⚠":"OPEN"}</td></tr><tr><td>Magnetotermico</td><td class="mono">${ko&&c.g==="MCB"?"OPEN":"CLOSE"}</td></tr><tr><td>Differenziale</td><td class="mono">CLOSE</td></tr><tr><td>Control Pilot</td><td class="mono">11.90 v</td></tr><tr><td>Energia totale</td><td class="mono">${171605+n*5321} wh</td></tr></table></div></div>`}).join("")}</div>`;
+  if(t==="pag")b=`<table class="lines">${[["CP VERS",c.st.fw],["CUID",c.st.cuid],["DISPLAY STATUS",c.g==="DSP"?"DISCONNECTED":"CONNECTED"],["MODEM STATUS",c.g==="MDM"?"DISCONNECTED":"CONNECTED"],["MODEM SIGNAL QUALITY",c.g==="MDM"?"CSQ=99":"CSQ=22"],["AUX CONNECTION","CONNECTED"],["AUX TEMPERATURE",c.g==="TEMP"?"78.40 C":"36.10 C"],["RFID CONNECTION",c.g==="RFID"?"DISCONNECTED":"CONNECTED"],["ANTITAMPER OK STATUS",c.g==="TAMP"?"OPEN":"CLOSED"],["SUPERCAP VOLTAGE",c.g==="SCAP"?"11.20 v":"12.70 v"],["AC POWER","ONLINE"]].map(([k,v])=>`<tr><td class="mono">${k}</td><td class="mono"><b>${esc(v)}</b></td></tr>`).join("")}</table>`;
+  if(t==="log"){const L=[["08:12:03","INFO","CP_main: heartbeat ok"],["08:14:51","WARN",G.cod+" set"],["08:14:52","ERROR",c.g==="CTT"?"socket 1: contactor feedback mismatch (expected OPEN)":c.g==="DSP"?"display: no answer on bus":c.g==="USB"?"aux: usb disconnect, reconnecting":"evse: fault reported by "+G.cod],["08:20:10","INFO","web: status page served"],["08:25:33","INFO","system: reboot requested by backend"],["08:27:02","ERROR",G.cod+" still active after restart"]];
+    b=`<div class="logbox">${L.map((l,i)=>`<div class="ll l-${l[1]}"><span class="lt">${l[0]}</span> <span class="lv">${l[1]}</span>${esc(l[2])} ${l[1]!=="INFO"?`<button class="att" data-att="${i}">${R.att.includes(c.id+i)?"✓ allegato":"allega al caso"}</button>`:""}</div>`).join("")}</div><small>CP.log, ultime righe (via SSH, sola lettura) ${badge()}</small>`}
+  if(t==="net")b=`<table class="lines"><tr><td>Modem</td><td><b>${c.g==="MDM"?"non connesso":"connesso"}</b></td></tr><tr><td>Segnale</td><td>${c.g==="MDM"?"CSQ=99 (nessun segnale)":"CSQ=22 · -69 dBm"}</td></tr><tr><td>Indirizzo PPP</td><td class="mono">${c.g==="MDM"?"-":"10.59.3.33"}</td></tr><tr><td>Traffico ultime 24 h</td><td>${c.g==="MDM"?"0 MB":"14.2 MB"}</td></tr><tr><td>Ultima connessione</td><td>${c.g==="MDM"?"26 ore fa":"adesso"}</td></tr></table>`;
+  if(t==="ini")b=`<table class="lines"><tr><th>File</th><th>Voce</th><th>Valore</th><th>Rispetto al parco</th></tr><tr><td class="mono">CP_main.ini</td><td class="mono">PhaseNumber</td><td class="mono">3</td><td>uguale</td></tr><tr><td class="mono">CP_main.ini</td><td class="mono">MaxCurrent</td><td class="mono">32</td><td>uguale</td></tr><tr><td class="mono">CP_main.ini</td><td class="mono">SocketType</td><td class="mono">T2</td><td>uguale</td></tr><tr style="background:#fff8e1"><td class="mono">AuxConfig.ini</td><td class="mono">FanThreshold</td><td class="mono">${c.g==="TEMP"?"85":"55"}</td><td>${c.g==="TEMP"?"<b>diverso dalla maggioranza (55)</b>":"uguale"}</td></tr><tr><td class="mono">ocpp.ini</td><td class="mono">Password</td><td class="mono">••••••</td><td>nascosta</td></tr></table>`;
+  return `<div class="card"><h5>🩺 Diagnostica approfondita <button class="btn btn-o btn-sm" style="margin-left:auto" data-rilegg="1">↻ Nuova lettura completa</button></h5><div class="bd"><div class="dtabs">${DTABS.map(([k,n])=>`<button class="${t===k?"on":""}" data-dtab="${k}">${n}</button>`).join("")}</div>${b}</div></div>`}
+function workL2R(c){if(c.inArrivo)return `<div class="card"><h5>📥 Caso in arrivo da L1</h5><div class="bd"><p>L1 non ha risolto: ${esc(c.storia.filter(a=>a.f==="L1").slice(-2,-1)[0]?.x||"")}.</p><button class="btn btn-p btn-xl" data-adv="Preso in carico dalla Control Room">Prendi in carico</button></div></div>`;
+  return `${diag(c)}${aiCase(c)}<div class="card"><h5>Decisione della Control Room</h5><div class="bd"><div class="qbtns"><button class="btn btn-g" data-chiudi="1">✅ Risolto da remoto</button><button class="btn btn-p" data-move="L2C">🔧 Mando la ditta ›</button><button class="btn btn-o" data-move="L3">🔬 Passo all'Ingegneria ›</button></div><small class="mute">${c.safety?"Caso safety: viene comunque segnalato all'Ingegneria.":"Ogni scelta resta nella storia del caso e crea il pacchetto per la fase successiva."}</small></div></div>`}
+function workL2C(c){const s=c.step;if(c.inArrivo)return `<div class="card"><h5>📥 Ordine di lavoro dalla Control Room</h5><div class="bd"><p>${esc(GUASTI[c.g].az)}.</p><button class="btn btn-p btn-xl" data-adv="Ordine di lavoro ricevuto e importato">Importa e apri</button></div></div>`;
+  const body=[`<p>Confronta l'etichetta con il caso: <b>${esc(c.st.id)}</b>, CUID <b>${esc(c.st.cuid)}</b>. Il tool legge il CUID e lo confronta.</p><button class="btn btn-g btn-xl" data-adv="Arrivo sul posto, CUID verificato|✅">Sono sul posto</button>`,
+   `<div class="wz"><span class="ty">Domanda</span><span class="big">${c.g==="CTT"?"Senza veicolo collegato, il contattore risulta chiuso?":c.g==="BRUC"?"La presa ha segni di bruciatura visibili?":"La colonnina è accesa (luci o schermo)?"}</span><div class="qbtns"><button class="btn btn-g btn-xl" data-adv="Wizard: risposta Sì">Sì</button><button class="btn btn-r btn-xl" data-adv="Wizard: risposta No">No</button></div></div>`,
+   `<p>Ricambio suggerito dal wizard: <span class="spc">${c.g==="CTT"?"CONTATTORE PRESA 1":c.g==="BRUC"?"PRESA COMPLETA":"ALIMENTATORE 24V"}</span></p><button class="btn btn-p btn-xl" data-adv="Componente sostituito, seriali registrati">Registra il componente</button>`,
+   `<ul class="chk"><li>✅ Rilettura di collaudo senza errori</li><li>✅ Prova di ricarica presa sinistra · 3 min · 16 A</li><li>✅ Prova di ricarica presa destra · 3 min · 16 A</li><li>✅ Controlli finali</li></ul><button class="btn btn-p btn-xl" data-adv="Collaudo completo: tutti i test PASS|✅">Registra il collaudo</button>`,
+   `<div class="qbtns"><button class="btn btn-g btn-xl" ${c.safety?'data-move="L3"':'data-chiudi="1"'}>✅ Guasto risolto${c.safety?" · conferma L3":""}</button><button class="btn btn-o" data-move="L2R">Non risolto: torna alla Control Room</button><button class="btn btn-o" data-move="RMA">Non riparabile: sostituisco, la rimossa va in RMA ›</button></div>${c.safety?'<small class="mute">Caso safety: la chiusura passa dalla conferma dell\'Ingegneria.</small>':""}`];
+  return `<div class="card"><h5>🔧 ${FASE("L2C").passi[s]}</h5><div class="bd">${body[s]}<div style="margin-top:10px">${feedBtn(s===1?"Wizard · "+GUASTI[c.g].t:s===3?"Procedura · Collaudo in campo":"Manuale · "+GUASTI[c.g].t)}</div></div></div>`}
+function workL3(c){return `${diag(c)}<div class="card"><h5>🔬 ${FASE("L3").passi[c.step]}</h5><div class="bd">${c.inArrivo?`<button class="btn btn-p btn-xl" data-adv="Preso in carico dall'Ingegneria">Prendi in carico</button>`
+  :`<p>${c.safety?"Caso <b>safety</b>: confermi che la stazione è in sicurezza dopo l'intervento?":"Caso complesso: analizza i dati e decidi se aprire una RCA."}</p><div class="qbtns">${c.safety?`<button class="btn btn-g" data-adv="Safety confermata dall'Ingegneria|✅">Confermo la safety</button>`:""}<button class="btn btn-o" data-adv="RCA aperta: ${esc(GUASTI[c.g].t)} su firmware ${esc(c.st.fw)}">Apri una RCA</button><button class="btn btn-o" data-move="RMA">Richiamo in RMA ›</button><button class="btn btn-p" data-chiudi="1">Chiudi il caso</button></div>`}</div></div>`}
+function workRMA(c){const s=c.step;if(c.inArrivo)return `<div class="card"><h5>📥 In arrivo dal campo</h5><div class="bd"><p>Pezzo rimosso: ${esc(c.st.id)} · ${esc(GUASTI[c.g].t)}. Il riparatore vede tutta la storia del caso.</p><button class="btn btn-p btn-xl" data-adv="Ingresso a magazzino registrato · DDT 2026/4412">Registra l'ingresso</button></div></div>`;
+  const b=[`<button class="btn btn-p btn-xl" data-adv="Ingresso a magazzino registrato">Registra l'ingresso</button>`,`<p>Errori letti in campo: <b>${esc(GUASTI[c.g].cod)}</b>. Diagnosi del riparatore:</p><button class="btn btn-p btn-xl" data-adv="Diagnosi al banco: guasto confermato">Guasto confermato</button> <button class="btn btn-o" data-adv="Diagnosi al banco: guasto non riscontrato">Non riscontrato</button>`,`<button class="btn btn-p btn-xl" data-adv="Riparazione: componente sostituito al banco">Registra la riparazione</button>`,`<ul class="chk"><li>✅ Rilettura al banco senza errori</li><li>✅ Prova di ricarica con carico di prova</li><li>✅ Schermo e antitamper verificati</li></ul><button class="btn btn-p btn-xl" data-adv="Collaudo al banco superato|✅">Registra il collaudo</button>`,`<div class="qbtns"><button class="btn btn-g btn-xl" data-chiudi="1">✅ Riparata: torna a magazzino</button><button class="btn btn-o" data-move="PROD">Non riparabile: rientro in fabbrica ›</button></div>`];
+  return `<div class="card"><h5>🛠 ${FASE("RMA").passi[s]}</h5><div class="bd">${b[s]}</div></div>`}
+
+/* ---------------------------------------------------------------- pagina 4: allarmi prioritari e safety */
+function allarmi(){const f=R.pf,L=AL.filter(a=>!f||GUASTI[a.g].p===f).sort((a,b)=>GUASTI[a.g].p.localeCompare(GUASTI[b.g].p)||b.ore-a.ore),cls=p=>AL.filter(a=>GUASTI[a.g].p===p);
+  const s=alSafety(),inc=s.filter(a=>casoOf(a)).length,over=s.filter(a=>a.ore>TOBJ.P1).length;
+  return `<div class="hrow"><div><h1>⚠ Allarmi prioritari</h1><div class="sub">Tutte le stazioni con allarmi aperti, prima la safety. Fonte: ultima lettura di ogni stazione e casi aperti.</div></div>${mock()}</div>
+  <div class="big4"><div class="r"><span>${s.length}</span>safety aperti</div><div><span>${inc}</span>safety presi in carico</div><div class="r"><span>${over}</span>safety oltre ${TOBJ.P1} h</div><div class="o"><span>${cls("P2").length}</span>stazioni ferme</div></div>
+  <div class="grid2"><div><div class="filters"><span class="seg">${[["","Tutte"],...Object.keys(PRI).map(k=>[k,k+" "+PRI[k].n])].map(([k,n])=>`<button class="${f===k?"on":""}" data-pf="${k}">${n} <small>${k?cls(k).length:AL.length}</small></button>`).join("")}</span></div>
+   <div class="card"><div class="bd" style="padding:0"><table class="lines"><tr><th></th><th>Problema</th><th>Stazione</th><th>Aperto da</th><th>Caso</th></tr>${L.map(a=>{const G=GUASTI[a.g],c=casoOf(a),late=a.ore>TOBJ[G.p];return `<tr><td style="width:6px;padding:0;background:${PRI[G.p].c}"></td><td>${pPill(G.p)}<br><b>${esc(G.t)}</b><br><small class="mono">${esc(G.cod)}</small></td><td>${esc(a.st.id)}<br><small>${esc(a.st.comune)} · CP ${esc(a.st.fw)}</small></td><td style="${late?"color:var(--red);font-weight:700":""}">${durata(a.ore)}${late?"<br><small style='color:var(--red)'>oltre obiettivo</small>":""}</td><td>${c?`<a href="#" data-caso="${c.id}">${c.id}</a><br>${fasePill(c.fase)}`:`<button class="btn btn-o btn-sm" data-apri="${AL.indexOf(a)}">Apri caso</button>`}</td></tr>`}).join("")}</table></div></div></div>
+  <div><div class="card"><h5>Safety per tipo</h5><div class="bd">${bars(["CTT","TEMP","TAMP","BRUC"].map(g=>[GUASTI[g].t,s.filter(a=>a.g===g).length]),"#c0352f")}</div></div>
+   <div class="card"><h5>Safety e stazioni ferme · ultimi 30 giorni ${badge()}</h5><div class="bd">${trend()}</div></div>
+   <div class="card"><h5>Per versione firmware CP</h5><div class="bd">${bars(FW.map(v=>["CP "+v,AL.filter(a=>a.st.fw===v&&["P1","P2"].includes(GUASTI[a.g].p)).length]),"#f59f00")}<small class="mute">Allarmi P1 e P2 aperti.</small></div></div>
+   <div class="card"><h5>Tempi obiettivo (proposta da validare)</h5><div class="bd"><table class="lines">${Object.entries(TOBJ).map(([k,v])=>`<tr><td>${pPill(k)}</td><td>${durata(v)}</td></tr>`).join("")}</table></div></div></div></div>`}
+function bars(rows,col){const m=Math.max(1,...rows.map(r=>r[1]));return rows.map(([l,v])=>`<div class="brow"><span>${esc(l)}</span><div class="bar"><i style="width:${v/m*100}%;background:${col}"></i></div><b>${v}</b></div>`).join("")}
+function trend(){const q=rng(91),p1=[],p2=[];for(let i=0;i<30;i++){p1.push(2+Math.round(q()*2+(i>20?2:0)));p2.push(8+Math.round(q()*4-(i>15?2:0)))}const W=420,H=130,x=i=>30+i*(W-40)/29,y=v=>H-20-v*7;
+  const ln=(a,c)=>`<path d="${a.map((v,i)=>(i?"L":"M")+x(i).toFixed(1)+" "+y(v).toFixed(1)).join("")}" fill="none" stroke="${c}" stroke-width="2"/>`;
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%">${[0,5,10,15].map(v=>`<line x1="30" x2="${W-10}" y1="${y(v)}" y2="${y(v)}" stroke="#eef0f2"/><text x="24" y="${y(v)+4}" font-size="10" fill="#8a939b" text-anchor="end">${v}</text>`).join("")}${ln(p2,"#f59f00")}${ln(p1,"#c0352f")}<text x="30" y="${H-4}" font-size="10" fill="#8a939b">30 giorni fa</text><text x="${W-10}" y="${H-4}" font-size="10" fill="#8a939b" text-anchor="end">oggi</text></svg><div class="leg"><span><i style="background:#c0352f"></i>P1 safety</span><span><i style="background:#f59f00"></i>P2 stazioni ferme</span></div>`}
+
+
+/* ---------------------------------------------------------------- asset: lo stesso processo per ogni tipo di asset (profilo) */
+const ASSET=[{k:"JP21",n:"Colonnine JuicePole 2.1",ic:"⚡",st:"in uso",d:"Pagina di stato + SSH in sola lettura · 12 regole · 14 schede · wizard validati"},
+ {k:"WALL",n:"Wall box",ic:"🔋",st:"profilo da configurare",d:"OCPP · regole e schede da costruire"},
+ {k:"DC",n:"Colonnine DC fast",ic:"🚀",st:"profilo da configurare",d:"OCPP + portale costruttore"},
+ {k:"ALTRO",n:"Qualsiasi asset connesso",ic:"🧩",st:"esempio",d:"es. inverter fotovoltaici, cabine, contatori, impianti di storage"}];
+function assetPage(){return `<div class="hrow"><div><h1>🧩 Un processo, ogni asset</h1><div class="cosa">Fasi, casi, statino, wizard, comandi verificati, safety, campagne e feedback <b>non dipendono dalla colonnina</b>. Per un nuovo asset si aggiunge un <b>profilo</b>: come si legge, le regole, i guasti, le procedure e i test. Il resto è lo stesso.</div></div>${mock()}</div>
+  <div class="ccards">${ASSET.map(a=>`<div class="ccard" style="border-left-color:${a.k==="JP21"?"#1e8b42":"#adb5bd"}"><div class="cc1"><span style="font-size:28px">${a.ic}</span><span class="tag2 ${a.k==="JP21"?"":"r"}" style="${a.k==="JP21"?"background:#d1e7dd;color:#0f5132":"background:#f1f3f5;color:#6c757d"}">${a.st}</span></div><div class="cc2">${a.n}</div><div class="cc3">${a.d}</div></div>`).join("")}</div>
+  <div class="card" style="margin-top:16px"><h5>Cosa cambia e cosa resta uguale</h5><div class="bd"><table class="lines"><tr><th>Resta uguale per ogni asset</th><th>Cambia con il profilo</th></tr>
+  <tr><td>Anello del processo e fasi L1 · L2 · L3 · RMA</td><td>Come si legge l'asset (protocollo, pagina, sensori)</td></tr><tr><td>Casi, storia a catena, pacchetti tra fasi</td><td>Regole di allarme e classi di priorità</td></tr>
+  <tr><td>Statino con i due esiti, collaudo obbligatorio</td><td>Test di collaudo (es. prova di ricarica, prova di produzione)</td></tr><tr><td>Comandi registrati e verificati con rilettura</td><td>Comandi ammessi per livello</td></tr>
+  <tr><td>Safety, campagne, assistenza live, feedback dal campo</td><td>Schede, wizard e manuali</td></tr></table></div></div>`}
+
+/* ---------------------------------------------------------------- campagne di monitoraggio */
+const CAMP=[{id:"CMP-01",n:"Ricariche a 0 kWh",ic:"🔌",crit:"Sessioni concluse con energia erogata = 0 kWh almeno 3 volte in 7 giorni",per:"Tutto il parco 2.1",freq:"ogni giorno",dur:"30 giorni",stato:"attiva",az:"Apri caso in L2 Control Room",trov:7,casi:3,ok:2},
+ {id:"CMP-02",n:"Display scollati",ic:"🖥",crit:"Profilo termico della testa anomalo (prova riscaldatore e ventola sulla scheda PS4GAUX) oppure DISPLAY STATUS ≠ CONNECTED",per:"Stazioni installate prima del 2022",freq:"ogni settimana",dur:"60 giorni",stato:"attiva",az:"Ordine di lavoro alle ditte, raggruppato per zona",trov:12,casi:9,ok:4},
+ {id:"CMP-03",n:"Disconnessioni USB della testa",ic:"🔁",crit:"WARNING AUX USB più di 5 volte al giorno",per:"Firmware CP 29.1.17",freq:"ogni giorno",dur:"30 giorni",stato:"chiusa",az:"Dati all'Ingegneria per analisi delle cause",trov:21,casi:0,ok:0}];
+function campagne(){if(R.cnew)return campForm();return `<div class="hrow"><div><h1>📡 Campagne di monitoraggio</h1><div class="cosa">Una campagna cerca un problema specifico su un gruppo di stazioni, per un periodo, e trasforma quello che trova in casi. Esempi: ricariche a 0 kWh, display scollati.</div></div>${mock()}</div>
+  <div class="qbtns" style="margin:0 0 12px"><button class="btn btn-p btn-xl" data-cnew="1">＋ Nuova campagna</button></div>
+  <div class="ccards">${CAMP.map(c=>`<div class="ccard" style="border-left-color:${c.stato==="attiva"?"#1c7ed6":"#adb5bd"}"><div class="cc1"><span style="font-size:24px">${c.ic}</span><span class="tag2" ${c.stato==="attiva"?"":'style="background:#f1f3f5;color:#6c757d"'}>${c.stato}</span><small>${c.id}</small></div><div class="cc2">${esc(c.n)}</div>
+   <div class="cc3"><b>Cosa cerca:</b> ${esc(c.crit)}</div><div class="cc3"><b>Dove:</b> ${esc(c.per)} · <b>Quando:</b> ${esc(c.freq)}, per ${esc(c.dur)}</div><div class="cc3"><b>Azione:</b> ${esc(c.az)}</div>
+   <div class="big4" style="grid-template-columns:repeat(3,1fr);margin:4px 0 0"><div><span>${c.trov}</span>stazioni trovate</div><div><span>${c.casi}</span>casi aperti</div><div class="g"><span>${c.ok}</span>risolte</div></div>
+   ${c.stato==="attiva"&&c.trov>c.casi?`<button class="btn btn-p" data-cgo="${c.id}">Apri i casi mancanti (${c.trov-c.casi}) ›</button>`:""}</div>`).join("")}</div>
+  <p class="mute">Le campagne usano le letture che il tool già fa; i casi aperti entrano nell'anello come tutti gli altri, con l'origine «campagna». ${badge()}</p>`}
+function campForm(){return `<div class="hrow"><div><h1>＋ Nuova campagna</h1></div>${mock()}</div><div class="card" style="max-width:860px"><div class="bd">
+  <label>Nome<br><input type="text" id="cf-n" value="Prese con contattore lento" style="width:100%"></label>
+  <label style="display:block;margin-top:10px">Cosa cerca<br><select id="cf-c" style="width:100%"><option>Ricariche concluse a 0 kWh</option><option>Profilo termico della testa anomalo (display scollato)</option><option>Una regola di allarme specifica, ripetuta</option><option>Variabile fuori soglia (scegli variabile e soglia)</option></select></label>
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:10px"><label>Dove<br><select style="width:100%"><option>Tutto il parco</option><option>Una regione</option><option>Una versione firmware</option><option>Una lista di stazioni</option></select></label><label>Ogni<br><select style="width:100%"><option>giorno</option><option>settimana</option></select></label><label>Per<br><select style="width:100%"><option>30 giorni</option><option>60 giorni</option><option>90 giorni</option></select></label></div>
+  <label style="display:block;margin-top:10px">Quando trova qualcosa<br><select style="width:100%"><option>Apri un caso in L2 Control Room</option><option>Ordine di lavoro alle ditte, raggruppato per zona</option><option>Solo elenco per l'Ingegneria</option></select></label>
+  <div class="qbtns"><button class="btn btn-p btn-xl" data-csave="1">Avvia la campagna</button><button class="btn btn-o" data-cback="1">Annulla</button></div></div></div>`}
+
+/* ---------------------------------------------------------------- assistenza live dalla Control Room */
+function livePanel(c,cr){const L=c.live||(c.live=[{t:"09:41",da:"CR",x:"Ciao, ti seguo da qui. Inizia dall'arrivo sul posto."}]);
+  return `<div class="card live"><h5><span class="dot"></span> Live con ${cr?"il tecnico in campo":"la Control Room"} <span class="simb sm">FASE B · SIMULATO</span></h5><div class="bd">
+  ${cr?`<div class="note" style="margin-bottom:8px"><b>Il tecnico è al passo:</b> ${esc(FASE("L2C").passi[c.step])} · ultima azione: ${esc(c.storia[c.storia.length-1].x)}</div>`:""}
+  <div class="chat">${L.map(m=>`<div class="msg ${m.da}"><small>${m.da==="CR"?"Control Room":"Tecnico"} · ${m.t}</small>${esc(m.x)}</div>`).join("")}</div>
+  ${cr?`<div class="qbtns" style="margin:6px 0">${["Rileggi la colonnina adesso","Mandami una foto del connettore","Controlla il cavetto di ritorno del contattore","Apri la scheda KB del contattore"].map(q=>`<button class="btn btn-o btn-sm" data-lq="${esc(q)}">${esc(q)}</button>`).join("")}</div>`:""}
+  <div style="display:flex;gap:6px"><input type="text" id="lv-x" placeholder="${cr?"Scrivi un'indicazione al tecnico":"Scrivi alla Control Room"}" style="flex:1"><button class="btn btn-p" data-lsend="${cr?"CR":"T"}">Invia</button></div></div></div>`}
+function inCampo(){const L=CASI.filter(c=>c.fase==="L2C"&&!c.inArrivo);if(!L.length)return "";
+  return `<div class="card live" style="margin-bottom:16px"><h5><span class="dot"></span> In campo adesso · ${L.length} interventi <span class="simb sm">FASE B · SIMULATO</span></h5><div class="bd">${L.map(c=>`<div class="lrow"><div><b>${esc(c.st.id)}</b> · ${esc(GUASTI[c.g].t)}<br><small>passo: ${esc(FASE("L2C").passi[c.step])}</small>${prog(c)}</div><button class="btn btn-p btn-sm" data-follow="${c.id}">👁 Segui e guida</button></div>`).join("")}</div></div>`}
+
+/* ---------------------------------------------------------------- feedback dal campo su procedure e manuali */
+const FEED=[{id:"FB-031",t:"27/11",da:"M. Esposito (ditta)",su:"Wizard · Contattore incollato, domanda 2",x:"Prima del cavetto di ritorno conviene controllare il fusibile della bobina: due volte su tre era quello.",st:"nuovo"},
+ {id:"FB-029",t:"25/11",da:"R. Gallo (ditta)",su:"Manuale · Sostituzione schermo",x:"Manca la coppia di serraggio delle viti del pannello: il manuale rimanda a una tabella che non c'è.",st:"nuovo"},
+ {id:"FB-024",t:"20/11",da:"A. Bianchi (L1)",su:"Procedura · Operazioni consentite L1",x:"Il reset CM a volte serve due volte: indicarlo nella procedura.",st:"accettato · procedura v1.4"}];
+function feedBtn(su){return `<button class="btn btn-o btn-sm fbb" data-fb="${esc(su)}">💬 Feedback su questa procedura</button>`}
+function feedCard(){return `<div class="card" style="margin-bottom:16px"><h5>💬 Feedback dal campo su procedure e manuali <small>${FEED.filter(f=>f.st==="nuovo").length} da valutare</small></h5><div class="bd">${FEED.map(f=>`<div class="fbrow"><div><b>${esc(f.su)}</b> <small>${f.id} · ${esc(f.da)} · ${f.t}</small><br>${esc(f.x)}</div>${f.st==="nuovo"?`<div class="qbtns" style="margin:0;flex-shrink:0"><button class="btn btn-g btn-sm" data-fbok="${f.id}">Accetta: nuova versione</button><button class="btn btn-o btn-sm" data-fbno="${f.id}">Scarta</button></div>`:`<span class="tag2" style="background:#d1e7dd;color:#0f5132">${esc(f.st)}</span>`}</div>`).join("")}<small class="mute">Un feedback accettato aggiorna la scheda, il wizard o il manuale con una nuova versione validata, che torna in campo.</small></div></div>`}
+
+
+/* ---------------------------------------------------------------- ricerca per seriale: lo stesso anello, per una sola stazione */
+const STORIA_TPL=[["L1","Chiamata: non si avvia da app · riavvio da remoto, errore rientrato","✅"],["L2R","Diagnostica approfondita · reset CM verificato con rilettura","✅"],["L2C","Lettore tessere sostituito · collaudo superato","✅"],["L3","Inclusa nell'analisi delle cause «Disconnessioni USB della testa»","•"],["RMA","Scheda PS4GAUX rimossa · riparata al banco e rientrata a magazzino","✅"],["L2C","Magnetotermico presa 0 sostituito · collaudo superato","✅"],["L1","Chiamata: tessera non letta · risolto con l'app","✅"]];
+function storiaStz(s){const i=ST.indexOf(s),q=rng(i*17+3),y0=2020+Math.floor(q()*2),m=1+Math.floor(q()*9),ev=[];
+  ev.push({f:"PROD",t:`${String(5+Math.floor(q()*20)).padStart(2,"0")}/${String(m).padStart(2,"0")}/${y0}`,x:`Collaudo di fine linea superato · firmware di fabbrica CP 28.4.2 · seriale ${s.sn}`,e:"✅",sim:1});
+  ev.push({f:"INST",t:`${String(5+Math.floor(q()*20)).padStart(2,"0")}/${String(Math.min(12,m+2)).padStart(2,"0")}/${y0}`,x:`Messa in servizio a ${s.comune}, ${s.ind} · prima lettura senza errori · prova di ricarica OK`,e:"✅",sim:1});
+  const n=Math.floor(q()*4);for(let j=0;j<n;j++){const t=STORIA_TPL[Math.floor(q()*STORIA_TPL.length)];ev.push({f:t[0],t:`${String(1+Math.floor(q()*27)).padStart(2,"0")}/${String(1+Math.floor(q()*12)).padStart(2,"0")}/${2022+j}`,x:t[1],e:t[2],sim:1,chiuso:1})}
+  CASI.filter(c=>c.st===s).forEach(c=>{c.storia.forEach(a=>ev.push({f:a.f,t:a.t+"/2026",x:a.x,e:a.e,caso:c.id}));if(c.fase!=="CHIUSO"&&!c.storia.some(a=>a.f===c.fase))ev.push({f:c.fase,t:now(),x:(c.inArrivo?"In arrivo: ":"In corso: ")+(FASE(c.fase).passi?.[c.step]||""),e:"●",caso:c.id})});
+  return ev}
+function cercaPage(){if(R.carta){const cs=ST.find(x=>x.id===R.carta);if(cs)return cartaPage(cs)}const q=(R.sq||"").trim().toLowerCase(),res=q.length>=2?ST.filter(s=>[s.id,s.sn,s.cuid,s.comune].join(" ").toLowerCase().includes(q)).slice(0,8):[],s=R.sst&&ST.find(x=>x.id===R.sst);
+  const ex=[ST[0],ST[9],ST[30]];let body="";
+  if(s){const ev=storiaStz(s),open=CASI.filter(c=>c.st===s&&c.fase!=="CHIUSO"),here=new Set(open.map(c=>c.fase)),saf=open.some(c=>c.safety),al=AL.filter(a=>a.st===s);
+    const S={node:k=>{const L=ev.filter(e=>e.f===k);return {n:new Set(L.map(e=>e.caso||e.t+e.x)).size,here:here.has(k),saf:here.has(k)&&open.some(c=>c.fase===k&&c.safety),sub:L.length?L[L.length-1].t.split("/").slice(-1)[0]:""}},center:[s.id,open.length?open.length+" caso aperto":"nessun caso aperto"],hint:"passaggi per fase · tocca un tondo"};
+    const L=ev.filter(e=>!R.sfil||e.f===R.sfil);
+    body=`<div class="qbtns" style="margin:12px 0 0"><button class="btn btn-p btn-xl" data-carta="${s.id}">🪪 Carta d'identità del seriale</button></div><div class="cosa" style="margin:12px 0"><b>${esc(s.id)}</b> · seriale <span class="mono">${esc(s.sn)}</span> · CUID <span class="mono">${esc(s.cuid)}</span> · ${esc(s.comune)}, ${esc(s.ind)} · firmware CP ${esc(s.fw)}
+     ${al.length?`<br>${al.map(a=>pPill(GUASTI[a.g].p)+" "+esc(GUASTI[a.g].t)).join(" · ")}`:'<br><span style="color:#1e8b42;font-weight:600">Nessun allarme aperto</span>'}</div>
+     <div class="ringwrap">${ring(false,S)}${ring(true,S)}</div>
+     <div class="grid2"><div class="card"><h5>${R.sfil?`${FASE(R.sfil).ic} ${FASE(R.sfil).n} <button class="btn btn-o btn-sm" data-sfil="">mostra tutto</button>`:"Vita della stazione"} <small>${L.length} eventi</small></h5><div class="bd" style="padding:0 8px"><table class="lines">${L.slice().reverse().map(e=>`<tr><td style="width:96px"><small>${esc(e.t)}</small></td><td style="width:44px">${fasePill2(e.f)}</td><td>${e.e} ${esc(e.x)}${e.caso?` · <a href="#" data-caso="${e.caso}">${e.caso}</a>`:""}</td></tr>`).join("")||'<tr><td class="mute" style="padding:12px">Nessun evento in questa fase.</td></tr>'}</table></div></div>
+     <div><div class="card"><h5>Casi aperti</h5><div class="bd">${open.map(cardCaso).join("")||'<p class="mute">Nessuno.</p>'}</div></div>${saf?'<div class="note" style="border-color:#f1c2c2;background:#fdf1f1"><b>⚠ Caso safety aperto su questa stazione.</b></div>':""}<p class="mute"><small>Fabbrica, installazione e casi chiusi prima del tool sono simulati ${badge()}</small></p></div></div>`}
+  return `<div class="hrow"><div><h1>🔎 Cerca una stazione</h1><div class="sub">Scrivi seriale, CUID, codice o comune: vedi l'anello della sua vita, dalla fabbrica a oggi.</div></div>${mock()}</div>
+   <div class="search"><input type="text" id="sr-q" placeholder="es. ${esc(ST[0].sn)}" value="${esc(R.sq||"")}" style="width:100%;max-width:640px;font-size:17px;padding:10px 12px"></div>
+   ${s?"":`<div class="filters" style="margin-top:8px"><span class="mute">Esempi:</span>${ex.map(x=>`<button class="btn btn-o btn-sm" data-sst="${x.id}">${esc(x.sn)} <small>${esc(x.comune)}</small></button>`).join("")}</div>`}
+   ${s?"":res.map(x=>`<div class="srow" style="border-left-color:#1c7ed6;background:#fff;border-color:var(--line)" data-sst="${x.id}"><b>${esc(x.sn)}</b> · ${esc(x.id)} · ${esc(x.comune)}, ${esc(x.ind)} <small>CUID ${esc(x.cuid)}</small></div>`).join("")}${body}`}
+
+
+/* ---------------------------------------------------------------- carta d'identità del seriale (dalla fabbrica a oggi) */
+function cartaPage(s){const ev=storiaStz(s),q=rng(ST.indexOf(s)*29+11),open=CASI.filter(c=>c.st===s&&c.fase!=="CHIUSO"),al=AL.filter(a=>a.st===s);
+  const fab=ev.find(e=>e.f==="PROD"),ins=ev.find(e=>e.f==="INST"),lot=n=>"L"+(2100+Math.floor(q()*80))+"-"+n;
+  const comp=[["Scheda principale CP","CPB-2."+Math.floor(q()*9),lot("CPB")],["Scheda testa PS4GAUX","AUX-1."+Math.floor(q()*9),lot("AUX")],["Lettore tessere","RFD-70",lot("RFD")],["Schermo","DSP-001",lot("DSP")],["Contattori presa 0 e 1","CTT-052",lot("CTT")],["Modem","MDM-060",lot("MDM")]];
+  const sost=ev.filter(e=>/sostituit|rimoss|riparat/i.test(e.x));
+  const fasiTocc=RING.filter(k=>ev.some(e=>e.f===k));
+  return `<div class="noprint filters"><button class="btn btn-o" data-carta="">‹ Torna alla stazione</button><span style="flex:1"></span><button class="btn btn-p" onclick="window.print()">🖨 Stampa / PDF</button></div>
+  <div class="rep carta"><div class="cartah"><div><div class="ck">NEXUS · carta d'identità della stazione</div><h1>${esc(s.sn)}</h1><div>${esc(s.id)} · JuicePole 2.1 · CUID <span class="mono">${esc(s.cuid)}</span></div></div><div class="cstate">${open.length?`<b>${FASE(open[0].fase).ic} ${FASE(open[0].fase).n}</b><br><small>caso aperto ${open[0].id}</small>`:`<b>✅ In esercizio</b><br><small>nessun caso aperto</small>`}</div></div>
+  <div class="cflow">${RING.map(k=>`<span class="${fasiTocc.includes(k)?"y":""} ${open.some(c=>c.fase===k)?"now":""}" style="--c:${RCOL[k]}">${FASE(k).ic}<small>${FASE(k).n.replace("RMA · ","")}</small></span>`).join("")}</div>
+  <h3>1 · Fabbrica</h3><table class="lines"><tr><td style="width:30%">Collaudo di fine linea</td><td>${esc(fab.t)} · superato</td></tr><tr><td>Firmware di fabbrica</td><td>CP 28.4.2 · AUX V0.15 · display 01.40</td></tr><tr><td>Configurazione di fabbrica</td><td>trifase · 32 A per presa · tipo 2 · OCPP 1.6 (file .ini di riferimento salvato)</td></tr></table>
+  <h4 style="margin:10px 0 4px">Componenti principali alla nascita</h4><table class="lines"><tr><th>Componente</th><th>Codice</th><th>Lotto</th></tr>${comp.map(c=>`<tr><td>${c[0]}</td><td class="mono">${c[1]}</td><td class="mono">${c[2]}</td></tr>`).join("")}</table>
+  <h3>2 · Installazione</h3><table class="lines"><tr><td style="width:30%">Messa in servizio</td><td>${esc(ins.t)} · ${esc(s.comune)}, ${esc(s.ind)}</td></tr><tr><td>Prima lettura</td><td>senza errori</td></tr><tr><td>Prova di ricarica</td><td>presa 0 e presa 1 superate</td></tr><tr><td>Verbale</td><td>allegato</td></tr></table>
+  <h3>3 · Esercizio e manutenzione</h3><table class="lines"><tr><th>Data</th><th>Fase</th><th>Evento</th></tr>${ev.filter(e=>!["PROD","INST"].includes(e.f)).map(e=>`<tr><td>${esc(e.t)}</td><td>${FASE(e.f).n}</td><td>${esc(e.x)}${e.caso?" · "+e.caso:""}</td></tr>`).join("")||'<tr><td colspan="3" class="mute">Nessun intervento.</td></tr>'}</table>
+  <h3>4 · Componenti sostituiti o riparati</h3>${sost.length?`<ul>${sost.map(e=>`<li>${esc(e.t)} · ${esc(e.x)}</li>`).join("")}</ul>`:'<p class="mute">Nessuno: tutti i componenti sono quelli di fabbrica.</p>'}
+  <h3>5 · Stato attuale</h3><table class="lines"><tr><td style="width:30%">Firmware attuale</td><td>CP ${esc(s.fw)}${s.fw!=="28.4.2"?" (aggiornato rispetto alla fabbrica)":""}</td></tr><tr><td>Allarmi aperti</td><td>${al.map(a=>pPill(GUASTI[a.g].p)+" "+esc(GUASTI[a.g].t)).join(" · ")||"nessuno"}</td></tr><tr><td>Configurazione</td><td>uguale a quella di fabbrica salvo la soglia ventola (vedi diagnostica)</td></tr></table>
+  <p><small>Documento generato da NEXUS il ${now()} · impronta <span class="mono">${[...s.sn+s.cuid].reduce((h,ch)=>Math.imul(h^ch.charCodeAt(0),16777619)>>>0,2166136261).toString(16)}</span> · dati di fabbrica, installazione e storico precedente SIMULATI</small></p></div>`}
+
+/* ---------------------------------------------------------------- NEXUS Insight: l'AI propone e spiega, le persone decidono */
+const INS={acc:78,tot:412};
+const CAUSE={CTT:[["Contatti del contattore saldati",64,"71 casi simili sulla 2.1 · contattore chiuso a riposo · 2 riavvii senza effetto"],["Cavetto di ritorno stato scollegato",22,"errore comparso dopo un intervento in campo"],["Scheda di comando della presa guasta",14,"lotto contattori L2106 con 3 guasti nell'anno"]],
+ DSP:[["Cavo schermo scollegato",58,"profilo termico della testa anomalo · stazione del 2021 · campagna Display scollati"],["Schermo guasto",30,"retroilluminazione assente nelle ultime 3 letture"],["Alimentazione schermo interrotta",12,"alimentazione pannello spenta"]],
+ MCB:[["Scatto causato dal veicolo del cliente",47,"scatto durante una sessione · nessun altro allarme"],["Magnetotermico difettoso",38,"scattato 3 volte in 10 giorni a vuoto"],["Presa danneggiata",15,"corrente di picco fuori dalla media della flotta"]]};
+function aiCase(c){const L=CAUSE[c.g]||[[GUASTI[c.g].t,70,"regola "+GUASTI[c.g].cod+" e casi simili"],["Causa da verificare in campo",30,"pochi casi simili nello storico"]];const sim=CASI.filter(x=>x!==c&&x.g===c.g).slice(0,2);
+  return `<div class="card ai"><h5><span class="spk">✦</span> NEXUS Insight · cause probabili <span class="simb sm">SIMULATO</span></h5><div class="bd">${L.map(([t,p,ev])=>`<div class="aic"><div class="aih"><b>${esc(t)}</b><span>${p}%</span></div><div class="bar"><i style="width:${p}%;background:linear-gradient(90deg,#15aabf,#7048e8)"></i></div><small>Perché: ${esc(ev)}</small></div>`).join("")}
+   <div class="qbtns" style="margin:8px 0 0"><button class="btn btn-o btn-sm" data-aiok="1">👍 Utile</button><button class="btn btn-o btn-sm" data-aino="1">👎 Non corretto</button>${sim.length?`<small class="mute">Casi simili: ${sim.map(x=>`<a href="#" data-caso="${x.id}">${x.id}</a>`).join(", ")}</small>`:""}</div>
+   <small class="mute">Suggerisce, non decide: la causa la conferma chi lavora il caso. Ogni 👍/👎 migliora i suggerimenti.</small></div></div>`}
+function aiPage(){const card=(ic,t,why,ev,acts,tag)=>`<div class="ccard ai"><div class="cc1"><span style="font-size:24px">${ic}</span><span class="tag2" style="background:#e3fafc;color:#0b7285">${tag}</span></div><div class="cc2">${t}</div><div class="cc3">${why}</div><div class="cc3"><small><b>Su cosa si basa:</b> ${ev}</small></div><div class="qbtns" style="margin:4px 0 0">${acts}</div></div>`;
+  return `<div class="hrow"><div><h1><span class="spk">✦</span> NEXUS Insight</h1><div class="cosa">L'intelligenza del tool lavora sui dati che NEXUS già raccoglie: letture, casi, statini, campagne, carte d'identità e feedback. <b>Propone, spiega il perché e lascia decidere le persone.</b> Gira dentro il tool, sui dati aziendali, senza servizi esterni.</div></div>${mock()}</div>
+  <div class="big4"><div><span>${INS.tot}</span>suggerimenti nel mese</div><div class="g"><span>${INS.acc}%</span>accettati dagli operatori</div><div><span>9</span>guasti previsti prima del fermo</div><div><span>3,2 h</span>risparmiate per caso (stima)</div></div>
+  <div class="ccards">
+   ${card("🔮","11 stazioni probabilmente si fermeranno entro 30 giorni","Supercondensatore in calo, segnale modem che peggiora, disconnessioni USB in aumento: andamento verso la soglia di guasto.","letture degli ultimi 90 giorni confrontate con 214 guasti passati","<button class='btn btn-p btn-sm' data-ainew='Previsione fermi a 30 giorni'>Crea campagna preventiva</button>","Previsione")}
+   ${card("🧬","Lotto contattori L2106: guasti 4 volte sopra la media","8 contattori incollati su 61 stazioni con quel lotto, contro 2 attesi.","lotti di fabbrica delle carte d'identità incrociati con i casi chiusi","<button class='btn btn-p btn-sm' data-aifase='L3'>Proponi l'analisi all'Ingegneria</button>","Ricorrenza")}
+   ${card("⚡","Ricariche a 0 kWh concentrate sul firmware CP 29.1.17","Il 72% delle sessioni a 0 kWh viene da stazioni con quella versione.","sessioni della campagna CMP-01 e versioni firmware lette","<button class='btn btn-o btn-sm' data-p2='campagne'>Vedi la campagna</button>","Anomalia")}
+   ${card("📝","3 procedure da aggiornare","Feedback del campo raggruppati per argomento: fusibile della bobina, coppia di serraggio del pannello, doppio reset CM.","14 feedback dei tecnici e casi in cui la procedura non ha risolto","<button class='btn btn-o btn-sm' data-aifase='L3'>Apri i feedback in L3</button>","Conoscenza")}
+   ${card("🧾","Bozze di statino e tripletta pronte","Per i casi chiusi oggi il tool scrive la sintesi per Salesforce: componente, causa, esito. L'operatore la rilegge e la firma.","storia del caso e test di collaudo","<button class='btn btn-o btn-sm' data-aifase='L2R'>Vai ai casi</button>","Scrittura")}
+   ${card("📦","Ricambi da preparare per le ditte domani","4 contattori, 2 cavi schermo, 1 alimentatore 24 V, dagli ordini di lavoro aperti e dalle cause più probabili.","casi in arrivo a L2 Ditte e causa più probabile di ciascuno","<button class='btn btn-o btn-sm' data-aiok='1'>Segna come preparati</button>","Logistica")}
+  </div>
+  <div class="card" style="margin-top:16px"><h5>Le regole dell'intelligenza in NEXUS</h5><div class="bd"><ol class="steps"><li><b>Propone, non decide</b>: nessuna azione sulle colonnine e nessuna chiusura automatica.</li><li><b>Spiega sempre il perché</b>: ogni suggerimento mostra i dati su cui si basa.</li><li><b>Impara dalle persone</b>: 👍/👎 e cause confermate migliorano i suggerimenti; il tasso di accettazione è misurato.</li><li><b>Dati in casa</b>: modelli statistici e di apprendimento eseguiti nel tool, sui dati aziendali.</li><li><b>Safety prima</b>: un suggerimento non abbassa mai la priorità di un caso safety.</li></ol></div></div>`}
+
+/* ---------------------------------------------------------------- cornice */
+const mock=()=>`<span class="simb">MOCKUP · dati simulati</span>`,badge=()=>'<span class="simb sm">SIMULATO</span>';
+function topBar(){const s=alSafety().length;const B=(p,t)=>`<button class="${R.page===p?"on":""}" data-p2="${p}">${t}</button>`;$("#phases").innerHTML=B("processo","◎ Flusso")+B("cerca","🔎 Cerca")+B("campagne","📡 Campagne")+B("ai","✦ Insight")+B("asset","🧩 Asset")+`<span class="assetchip">Asset: ⚡ JuicePole 2.1</span>`;$("#safebtn").innerHTML=`⚠ <span class="sl">Safety </span>${s}`;$("#safebtn").className=s?"safe on":"safe"}
+function render(){topBar();$("#main").innerHTML=({processo,fase:fasePage,caso:casoPage,allarmi,campagne,asset:assetPage,cerca:cercaPage,ai:aiPage}[R.page])();bind()}
+function bind(){const c=CASI.find(x=>x.id===R.cid);
+  $$("[data-aiok]").forEach(x=>x.onclick=()=>{INS.acc=Math.min(99,INS.acc+1);toast("Grazie: suggerimento segnato utile");render()});$$("[data-aino]").forEach(x=>x.onclick=()=>toast("Segnato non corretto: servirà a migliorare il modello"));
+  $$("[data-ainew]").forEach(x=>x.onclick=()=>{CAMP.unshift({id:"CMP-0"+(CAMP.length+1),n:x.dataset.ainew,ic:"🔮",crit:"Stazioni con andamento verso la soglia di guasto entro 30 giorni (NEXUS Insight)",per:"Tutto il parco",freq:"ogni giorno",dur:"30 giorni",stato:"attiva",az:"Ordine di lavoro preventivo, raggruppato per zona",trov:11,casi:0,ok:0});toast("Campagna preventiva creata");go("campagne")});
+  $$("[data-aifase]").forEach(x=>x.onclick=()=>go("fase",x.dataset.aifase));
+  $$("[data-carta]").forEach(x=>x.onclick=()=>{R.carta=x.dataset.carta||null;render();scrollTo(0,0)});
+  const sq=$("#sr-q");if(sq)sq.oninput=e=>{R.sq=e.target.value;R.sst=null;R.sfil="";const p=e.target.selectionStart;render();const f=$("#sr-q");f.focus();f.setSelectionRange(p,p)};
+  $$("[data-sst]").forEach(x=>x.onclick=()=>{R.sst=x.dataset.sst;R.sq=ST.find(z=>z.id===R.sst).sn;R.sfil="";render()});
+  $$("[data-sfil]").forEach(x=>x.onclick=()=>{R.sfil=R.sfil===x.dataset.sfil?"":x.dataset.sfil;render()});
+  $$("[data-cnew]").forEach(x=>x.onclick=()=>{R.cnew=true;render()});$$("[data-cback]").forEach(x=>x.onclick=()=>{R.cnew=false;render()});
+  $$("[data-csave]").forEach(x=>x.onclick=()=>{CAMP.unshift({id:"CMP-0"+(CAMP.length+1),n:$("#cf-n").value||"Nuova campagna",ic:"📡",crit:$("#cf-c").value,per:"Tutto il parco",freq:"ogni giorno",dur:"30 giorni",stato:"attiva",az:"Apri un caso in L2 Control Room",trov:0,casi:0,ok:0});R.cnew=false;toast("Campagna avviata: prima ricerca stanotte");render()});
+  $$("[data-cgo]").forEach(x=>x.onclick=()=>{const k=CAMP.find(z=>z.id===x.dataset.cgo),n=k.trov-k.casi;for(let i=0;i<n;i++)caso(30+i%15,k.id==="CMP-02"?"DSP":"MCB","L2R",0,{fonte:"Campagna "+k.id,sintomo:k.n,arrivo:true});k.casi=k.trov;toast(n+" casi aperti in L2 Control Room");render()});
+  $$("[data-follow]").forEach(x=>x.onclick=()=>{R.crview=x.dataset.follow;R.cid=x.dataset.follow;R.page="caso";render();scrollTo(0,0)});
+  $$("[data-lq]").forEach(x=>x.onclick=()=>{c.live.push({t:now().slice(-5),da:"CR",x:x.dataset.lq});c.storia.push({t:now(),f:"L2R",x:"Indicazione live al tecnico: "+x.dataset.lq,e:"💬"});render()});
+  $$("[data-lsend]").forEach(x=>x.onclick=()=>{const v=$("#lv-x").value.trim();if(!v)return;c.live.push({t:now().slice(-5),da:x.dataset.lsend,x:v});c.storia.push({t:now(),f:x.dataset.lsend==="CR"?"L2R":"L2C",x:(x.dataset.lsend==="CR"?"Indicazione live al tecnico: ":"Messaggio alla Control Room: ")+v,e:"💬"});render()});
+  $$("[data-fb]").forEach(x=>x.onclick=()=>{const v=prompt("Cosa cambieresti in «"+x.dataset.fb+"»?","Aggiungere la verifica del fusibile prima di sostituire il contattore");if(!v)return;FEED.unshift({id:"FB-0"+(32+FEED.length),t:now().slice(0,5),da:"tecnico in campo",su:x.dataset.fb,x:v,st:"nuovo"});if(c)c.storia.push({t:now(),f:c.fase,x:"Feedback inviato all'Ingegneria: "+v,e:"💬"});toast("Feedback inviato all'Ingegneria (L3)");render()});
+  $$("[data-fbok]").forEach(x=>x.onclick=()=>{const f=FEED.find(z=>z.id===x.dataset.fbok);f.st="accettato · nuova versione validata";toast("Procedura aggiornata: nuova versione in campo");render()});
+  $$("[data-fbno]").forEach(x=>x.onclick=()=>{const f=FEED.find(z=>z.id===x.dataset.fbno);f.st="scartato";render()});const so=$(".sd.on");if(so)so.scrollIntoView({inline:"center",block:"nearest"});
+  $$("[data-fase]").forEach(x=>x.onclick=()=>go("fase",x.dataset.fase));$$("[data-p2]").forEach(x=>x.onclick=()=>go(x.dataset.p2));
+  $$("[data-caso]").forEach(x=>x.onclick=e=>{e.preventDefault();go("caso",x.dataset.caso)});$$("[data-st]").forEach(x=>x.onclick=()=>{const k=CASI.find(c=>c.st.id===x.dataset.st);if(k)go("caso",k.id)});
+  $$("[data-pf]").forEach(x=>x.onclick=()=>{R.pf=x.dataset.pf;render()});$$("[data-dtab]").forEach(x=>x.onclick=()=>{R.dtab=x.dataset.dtab;render()});
+  $$("[data-apri]").forEach(x=>x.onclick=()=>{const a=AL[+x.dataset.apri],k=caso(ST.indexOf(a.st),a.g,GUASTI[a.g].p==="P1"?"L3":"L2R",0,{fonte:"Allarmi prioritari",arrivo:true});toast(k.safety?"Caso safety aperto e segnalato all'Ingegneria":"Caso aperto in Control Room");go("caso",k.id)});
+  $$("[data-nuovo]").forEach(x=>x.onclick=()=>{const k=caso(20,"MDM","L1",0,{sintomo:"Non si avvia da app"});go("caso",k.id)});
+  if(R.page==="caso"&&c){$("[data-back]").onclick=()=>go("fase",c.fase==="CHIUSO"?R.fase:c.fase);
+    $$("[data-adv]").forEach(x=>x.onclick=()=>{const[t,e]=x.dataset.adv.split("|");avanza(c,t,e);render()});
+    $$("[data-move]").forEach(x=>x.onclick=()=>{const d=x.dataset.move;R.fase=c.fase;sposta(c,d,"Inoltrato a "+FASE(d).n)});
+    $$("[data-chiudi]").forEach(x=>x.onclick=()=>{c.storia.push({t:now(),f:c.fase,x:"Caso chiuso",e:"✅"});R.fase=c.fase;c.fase="CHIUSO";toast("Caso chiuso");go("fase",R.fase)});
+    $$("[data-sost]").forEach(x=>x.onclick=()=>{avanza(c,"Esito: serve sostituire la stazione (resta in L2 Ditte)","⛔");toast("Sostituzione: esito di L2 Ditte, non una fase a parte");render()});
+    $$("[data-safety]").forEach(x=>x.onclick=()=>{const m=prompt("Motivo della segnalazione safety","Odore di bruciato dalla presa");if(!m)return;c.safety=true;c.p="P1";c.storia.push({t:now(),f:c.fase,x:"Segnalato safety: "+m+" · avvisata L3",e:"⚠"});render();toast("Caso alzato a safety")});
+    $$("[data-rilegg]").forEach(x=>x.onclick=()=>{c.storia.push({t:now(),f:c.fase,x:"Diagnostica approfondita: nuova lettura completa",e:"⛔"});render();toast("Lettura allegata al caso")});
+    $$("[data-att]").forEach(x=>x.onclick=()=>{const k=c.id+x.dataset.att;if(!R.att.includes(k)){R.att.push(k);c.storia.push({t:now(),f:c.fase,x:"Allegata riga di log: "+x.parentNode.textContent.replace("allega al caso","").trim().slice(0,80),e:"📎"})}render()})}}
+$("#safebtn").onclick=()=>go("allarmi");render();
+
+</script>
+</body>
+</html>
