@@ -126,6 +126,18 @@ dialog h2{font:600 18px var(--ui);margin:0 0 4px}
 .stb{display:inline-block;padding:3px 10px;border-radius:6px;font:700 12px var(--ui);letter-spacing:.03em;text-transform:uppercase;white-space:nowrap}
 .stb.run{background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent)}.stb.wait{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
 .stb.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}.stb.ko{background:color-mix(in srgb,var(--err) 16%,transparent);color:var(--err)}.stb.idle{background:var(--sunk);color:var(--muted)}
+
+/* panoramica delle colonnine (pagina Prova) */
+.ovbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.ovchip{font:600 12.5px var(--ui);padding:3px 10px;border-radius:999px;background:var(--sunk)}
+table.ov{width:100%;border-collapse:collapse}table.ov td,table.ov th{padding:9px 10px;border-bottom:1px solid var(--line);font-size:13.5px;text-align:left;vertical-align:middle}
+table.ov tbody tr{cursor:pointer}table.ov tbody tr:hover td{background:var(--sunk)}table.ov th{font:600 12px var(--ui);color:var(--muted)}
+.sdot,.hb,.ad{display:inline-block;border-radius:50%;vertical-align:middle}
+.sdot{width:12px;height:12px;margin-right:7px}.hb{width:9px;height:9px}.ad{width:13px;height:13px;margin-right:4px;border:2px solid transparent}
+.c-ok{background:var(--ok)}.c-ko{background:var(--err)}.c-wait{background:var(--warn)}.c-run{background:var(--accent)}.c-idle{background:var(--line)}.c-off{background:transparent;border-color:var(--line)!important;border:2px solid var(--line)}
+.pulse{animation:pls 1.6s ease-in-out infinite}@keyframes pls{0%,100%{opacity:1}50%{opacity:.35}}
+.flash{animation:fl .9s ease-out 1}@keyframes fl{0%{transform:scale(2.2);box-shadow:0 0 0 4px color-mix(in srgb,var(--ok) 35%,transparent)}100%{transform:scale(1)}}
+dialog#dOv{width:min(560px,94vw);padding:16px 18px}dialog#dOvFull{width:min(1200px,96vw);max-height:92vh;overflow:auto;padding:14px 16px}
+.ovsec{margin-top:10px;font-size:13.5px}.ovsec b.t{display:block;font:600 12px var(--ui);color:var(--muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:.04em}
 /* monitor delle esecuzioni */
 .xmon{min-width:0;overflow:hidden;border:1px solid var(--line);border-radius:8px;padding:12px 14px;display:grid;gap:10px;margin-bottom:12px;background:var(--panel,transparent)}
 .xmonhead{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}.xmonhead .hint{font-size:12px}
@@ -372,12 +384,15 @@ a.btn{text-decoration:none;color:inherit}
           <button class="btn danger" id="lbPulisci">Ferma</button><button class="btn" id="lbCont" title="Avvia solo l'acquisizione continua, senza prove">Solo acquisizione</button><span class="grow"></span><button class="btn primary run" id="lbRacc">Raccogli e valuta</button></div>
         <div class="hint" id="lbHint"></div><div id="lbTimes"></div>
       </div></div>
-      <div class="card"><h3>Monitor della prova<span class="grow"></span>
-          <label class="row" style="gap:6px;font:400 13px var(--body)" title="PoleDesk legge la colonnina da solo (solo lettura: nessun comando alla scheda AUX, TempContEn mai letto né scritto)"><input type="checkbox" id="lbMonOn"> automatico ogni</label><input id="lbMonS" type="number" min="10" max="3600" style="width:70px"><span class="hint">s</span>
+      <div class="card"><h3>Colonnine<span class="grow"></span>
+          <label class="row" style="gap:6px;font:400 13px var(--body)" title="PoleDesk legge le colonnine da solo via SSH (solo lettura: nessun comando alla scheda AUX, TempContEn mai letto né scritto)"><input type="checkbox" id="lbMonOn"> aggiornamento automatico ogni</label><input id="lbMonS" type="number" min="10" max="3600" style="width:70px"><span class="hint">s</span>
           <button class="btn" id="lbMonNow">Aggiorna ora</button></h3>
-        <div class="b" id="lbMon"><div class="empty">Avvia una prova o premi «Stato»: qui vedi ogni step, i comandi e le anomalie.</div></div></div>
-      <div class="card" id="lbRunCard" hidden><h3><span id="lbRunTitle"></span></h3>
-        <div style="overflow:auto"><table class="dsst"><thead><tr><th>Colonnina</th><th>Comandi di PoleDesk</th><th>Stato della prova</th><th>Errore</th></tr></thead><tbody id="lbRunBody"></tbody></table></div></div>
+        <div class="b" style="display:grid;gap:10px"><div class="ovbar" id="lbOvBar"></div>
+          <div style="overflow:auto"><table class="ov"><thead><tr><th></th><th>Colonnina</th><th>Stato</th><th>Avvii</th><th>Adesso</th><th>Problemi</th><th>Letto</th></tr></thead><tbody id="lbOv"></tbody></table></div>
+          <div class="hint">Clic su una riga: stato e problemi. Doppio clic: tutti i dettagli (step, comandi, log). Il pallino piccolo a sinistra si accende a ogni lettura riuscita.</div>
+          <div id="lbMon" hidden></div></div></div>
+      <details class="card" id="lbRunCard" hidden><summary style="padding:11px 14px;cursor:pointer;font:600 13.5px var(--ui)">Ultimo comando inviato: <span id="lbRunTitle"></span></summary>
+        <div style="overflow:auto"><table class="dsst"><thead><tr><th>Colonnina</th><th>Comandi di PoleDesk</th><th>Stato della prova</th><th>Errore</th></tr></thead><tbody id="lbRunBody"></tbody></table></div></details>
       <div class="card"><h3>Risultati<span class="grow"></span><select id="lbFSeq" style="width:auto"></select>
           <label class="row" style="gap:6px;font:400 13px var(--body)"><input type="checkbox" id="lbFTest"> anche tempi ridotti</label></h3>
         <div class="b" style="overflow:auto;max-height:520px"><div id="lbContFiles" class="hint" style="margin-bottom:8px"></div><table class="dsst antab"><thead><tr><th>Notte</th><th>Inizio</th><th>Colonnina</th><th>Sequenza</th><th>Esito</th><th class="num">Ī</th><th class="num">Ī/A</th><th class="num">τ s</th><th class="num">R</th><th class="num">Rimb. %</th><th class="num">In</th><th class="num">Q</th><th class="num">Text</th><th class="num">C</th><th class="num">Deriva 1/2</th><th>Motivi</th><th>Dati</th></tr></thead><tbody id="lbProve"></tbody></table></div></div>
@@ -899,6 +914,8 @@ a.btn{text-decoration:none;color:inherit}
 <div class="toast" id="toast"></div>
 
 <dialog id="dPerche"><div class="pq" id="pqBody"></div><div class="row no-print" style="margin-top:12px"><span class="grow"></span><button class="btn" id="pqPrint">Stampa</button><button class="btn primary" id="pqClose">Chiudi</button></div></dialog>
+<dialog id="dOv"><div id="ovBody"></div></dialog>
+<dialog id="dOvFull"><div class="row no-print" style="margin-bottom:8px"><b id="ovFullT"></b><span class="grow"></span><button class="btn" id="ovFullX">Chiudi</button></div><div id="ovFullBody"></div></dialog>
 <script>
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -2470,15 +2487,33 @@ function planTimes(c){const seqs=c.sequenze.map(n=>LB.seqs.find(s=>s.nome===n)).
     <table class="dsst" style="margin-top:6px;max-width:640px"><thead><tr><th>Ora</th><th>Sequenza</th><th>Passo</th><th class="num">Durata</th></tr></thead><tbody>${rows.join("")}</tbody></table></details>`}
 function planHint(c){if(!c.sequenze.length)return "Scegli almeno una sequenza.";
   const t=c.sequenze.reduce((a,s)=>a+durSeq(s),0)*(c.ridotti?c.scala:1),q=c.quando==="subito"?"Parte subito, una volta":c.quando==="una"?`Parte alle ${c.ora}, una volta`:c.quando==="ore"?`Parte ${c.ore_dalle?"alle "+c.ora:"subito"} e si ripete ogni ${dec(c.ogni_ore)} ore, ${c.volte} volte`:`Parte ogni notte alle ${c.ora} per ${c.giorni} notti`;
-  return `${q}: ${c.sequenze.join(" → ")}${c.sequenze.length>1?`, con ${c.pausa_min} min di pausa tra l'una e l'altra`:""}. ${c.parti_sempre?"Parte sempre, senza precondizioni.":`Prima di ogni sequenza aspetta la base stabile (${c.base_min} min, al massimo ${c.partenza.pre_wait_min}).`} Passi: ${hm(t)}${c.ridotti?` (tempi × ${dec(c.scala)})`:""}. ${c.continua?` Acquisizione continua: un campione ogni ${c.continua_s} s per ${c.continua_ore} h.`:""} Avvia sostituisce qualsiasi piano o prova presente sulla colonnina.`}
+  return `${q}: ${c.sequenze.join(" → ")}${c.sequenze.length>1?`, con ${c.pausa_min} min di pausa tra l'una e l'altra`:""}. ${c.parti_sempre?"Parte sempre, senza precondizioni.":`Prima di ogni sequenza aspetta la base stabile (${c.base_min} min, al massimo ${c.partenza.pre_wait_min}).`}${(()=>{const p=c.partenza||{},off=[p.user_start===false&&!c.parti_sempre&&"USER STATUS all'avvio",p.user_stop===false&&"cambio di USER STATUS",p.fault_stop===false&&"FAULT",p.tc0_stop===false&&"TempContEn all'avvio"].filter(Boolean);return off.length?` Interruzioni disattivate (continua con avviso): ${off.join(", ")}.`:""})()} Passi: ${hm(t)}${c.ridotti?` (tempi × ${dec(c.scala)})`:""}. ${c.continua?` Acquisizione continua: un campione ogni ${c.continua_s} s per ${c.continua_ore} h.`:""} Avvia sostituisce qualsiasi piano o prova presente sulla colonnina.`}
 function partRender(pf){$(`#${pf}Part`).innerHTML=`<div class="hint" style="margin-bottom:6px"><b>Condizioni di partenza</b> (non valgono con «parti sempre»; pagina web leggibile sempre richiesta)</div><div class="row">
   <label class="f" title="Differenza massima tra il valore più alto e il più basso di AUX nella finestra di attesa">Escursione max base °C<input id="${pf}Tol" style="width:80px"></label>
   <label class="f">Attesa massima base (min)<input id="${pf}MaxW" type="number" min="1" max="240" style="width:90px"></label>
   <label class="f">Accesa da almeno (h)<input id="${pf}Upt" style="width:70px"></label>
-  <label class="f">USER STATUS richiesto<input id="${pf}User" style="width:90px" placeholder="vuoto = no"></label>
-  <label class="f">Spazio libero (MB)<input id="${pf}Free" style="width:70px"></label></div>`}
-const partSet=(pf,p)=>{$(`#${pf}Tol`).value=dec(p.stable_tol);$(`#${pf}MaxW`).value=p.pre_wait_min;$(`#${pf}Upt`).value=dec(p.min_uptime_h);$(`#${pf}User`).value=p.user_ok;$(`#${pf}Free`).value=dec(p.min_free_mb)};
-const partGet=pf=>({stable_tol:nn($(`#${pf}Tol`).value),pre_wait_min:+$(`#${pf}MaxW`).value||60,min_uptime_h:nn($(`#${pf}Upt`).value),user_ok:$(`#${pf}User`).value.trim(),min_free_mb:nn($(`#${pf}Free`).value)});
+  <label class="f" title="Valore di USER STATUS che indica la colonnina libera: serve al controllo all'avvio e al controllo «cambia stato» qui sotto">USER STATUS libero<input id="${pf}User" style="width:90px" placeholder="IDLE"></label>
+  <label class="f">Spazio libero (MB)<input id="${pf}Free" style="width:70px"></label></div>
+  <div class="xint" style="margin-top:12px;border:1px solid var(--line);border-radius:8px;padding:10px 12px">
+   <div class="row" style="justify-content:space-between"><b>Interruzioni: cosa ferma la prova</b><span class="hint" id="${pf}IntSum"></span></div>
+   <div class="hint" style="margin:4px 0 8px">Spuntato = la prova si ferma (o non parte) e la colonnina viene rimessa com'era. Tolto = la prova va avanti e scrive un avviso nel log e negli eventi (lo vedi nel monitor). Vale per ogni avvio del piano: il piano non si interrompe mai per questi controlli.</div>
+   <table><thead><tr><th style="width:100px">Interrompe</th><th>Controllo</th><th>Se lo togli</th></tr></thead><tbody>
+    <tr><td><input type="checkbox" id="${pf}UStart"></td><td><b>All'avvio</b>: USER STATUS diverso da «libero»</td><td class="hint">parte in qualsiasi stato, anche in ricarica o in FAULT</td></tr>
+    <tr><td><input type="checkbox" id="${pf}UStop"></td><td><b>Durante</b>: USER STATUS cambia (es. inizia una ricarica)</td><td class="hint">continua con avviso a ogni cambio</td></tr>
+    <tr><td><input type="checkbox" id="${pf}FStop"></td><td><b>Durante</b>: USER STATUS con FAULT</td><td class="hint">continua con avviso</td></tr>
+    <tr><td><input type="checkbox" id="${pf}TStop"></td><td><b>All'avvio</b>: TempContEn non va a 0 dopo 3 tentativi (circa 30 s)</td><td class="hint">continua con avviso; le uscite vengono ricomandate a ogni scostamento</td></tr>
+    <tr><td style="white-space:nowrap"><input id="${pf}Lost" type="number" min="30" max="900" style="width:64px"> s</td><td><b>Durante</b>: pagina dei valori muta per più di questi secondi</td><td class="hint">da 30 a 900 s; senza pagina la temperatura non è controllata</td></tr>
+    <tr><td class="hint">sempre</td><td><b>Durante</b>: temperatura oltre i limiti della sequenza (AUX_MAX, TEMP_MAX)</td><td class="hint">non disattivabile: è la sicurezza del riscaldatore</td></tr>
+   </tbody></table>
+   <div class="hint" style="margin-top:6px">Con «parti sempre» il controllo all'avvio di USER STATUS è saltato; quelli durante la prova seguono questa tabella. Una prova andata avanti con avvisi risulta «non valida» in Analisi se il motivo rientra nelle regole di validità: si può forzare a valida.</div>
+  </div>`;
+  const sum=()=>{const n=["UStart","UStop","FStop","TStop"].filter(k=>$(`#${pf}${k}`).checked).length;$(`#${pf}IntSum`).textContent=n===4?"tutte attive (standard)":`${4-n} disattivate su 4`};
+  $(`#${pf}Part`).addEventListener("change",sum);}
+const partSet=(pf,p)=>{$(`#${pf}Tol`).value=dec(p.stable_tol);$(`#${pf}MaxW`).value=p.pre_wait_min;$(`#${pf}Upt`).value=dec(p.min_uptime_h);$(`#${pf}User`).value=p.user_ok;$(`#${pf}Free`).value=dec(p.min_free_mb);
+  $(`#${pf}UStart`).checked=p.user_start!==false;$(`#${pf}UStop`).checked=p.user_stop!==false;$(`#${pf}FStop`).checked=p.fault_stop!==false;$(`#${pf}TStop`).checked=p.tc0_stop!==false;$(`#${pf}Lost`).value=p.lost_max_s||30;
+  $(`#${pf}Part`).dispatchEvent(new Event("change"))};
+const partGet=pf=>({stable_tol:nn($(`#${pf}Tol`).value),pre_wait_min:+$(`#${pf}MaxW`).value||60,min_uptime_h:nn($(`#${pf}Upt`).value),user_ok:$(`#${pf}User`).value.trim(),min_free_mb:nn($(`#${pf}Free`).value),
+  user_start:$(`#${pf}UStart`).checked,user_stop:$(`#${pf}UStop`).checked,fault_stop:$(`#${pf}FStop`).checked,tc0_stop:$(`#${pf}TStop`).checked,lost_max_s:+$(`#${pf}Lost`).value||30});
 function stBadge(s){if(!s)return `<span class="hint">premi «Stato»</span>`;const t=s.stato||"",k=/^pulita/.test(t)?"ok":/da pulire|non verificata|bloccata/.test(t)?"ko":/anomal|non raggiungibile|errore/.test(t)?"ko":/in corso|diagnostica|monitoraggio/.test(t)?"run":/attesa|pausa|programmata/.test(t)?"wait":/non partita|interrotta|non valida|da ripetere/.test(t)?"ko":/completata|fermata/.test(t)?"ok":"idle";
   return `<span class="stb ${k}">${esc(t)}</span>${s.gravi?` <span class="err" title="anomalie gravi">⚠ ${s.gravi}</span>`:s.anomalie?` <span class="warn" title="avvisi">⚠ ${s.anomalie}</span>`:""}${s.dettaglio?`<div style="font-size:12.5px;margin-top:3px">${esc(s.dettaglio)}</div>`:""}${s.continua?`<div style="font-size:12px;margin-top:2px;color:${/attiva/.test(s.continua)?"var(--accent)":"var(--muted)"}">${esc(s.continua)}</div>`:""}${s.ora?`<div class="hint">letto alle ${esc(String(s.ora).slice(11,16))}</div>`:""}`}
 function runTable(r,body,title,card){$(card).hidden=false;const v=Object.entries(r.stations),c=k=>v.filter(([,x])=>x.state===k).length,st=r.stato||{};
@@ -2498,7 +2533,7 @@ async function scAct(pg,action,ask,ids){if(!ids.length)return pg==="lab"?toast("
 /* --- Prova --- */
 async function lbLoad(){try{const d=await api("/api/sc/lab");LB.cfg=d.cfg;LB.seqs=d.sequenze;LB.prove=d.prove;LB.stato=d.stato||{};
   $("#lbContFiles").innerHTML=(d.continua||[]).length?`<b>Acquisizione continua</b> (raccolta con «Raccogli e valuta»): `+d.continua.slice(0,30).map(x=>`${esc(x.cuid)} ${esc(x.giorno.slice(6,8)+"/"+x.giorno.slice(4,6))} ${scLink(x.dir,x.file,"CSV")} <span class="hint">${x.kb} kB</span>`).join(" · "):"";MS.so=d.soglie;$("#soFile").textContent=d.file_soglie;
-  $("#lbScript").textContent=d.script?`prova_schermo.sh ${d.script}`:"ATTENZIONE: prova_schermo.sh mancante accanto a server.py";
+  $("#lbScript").textContent=d.script?`prova_schermo.sh ${d.script}`:"ATTENZIONE: "+(d.script_err||"prova_schermo.sh mancante accanto a server.py");
   lbForm();lbSel();sqeList();soForm();lbResults();const live=d.runs.find(r=>!r.done);if(live&&!LB.run){LB.run=live.id;lbPoll()}monFetch("lab",false)}catch(e){fail(e)}}
 function lbSel(){const n=selected();$("#lbSel").innerHTML=n.length?`<b>Colonnine:</b> ${esc(n.map(s=>s.name).join(", "))}`:`<span class="warn">Seleziona le colonnine nella colonna a sinistra.</span>`}
 function lbForm(){const c=LB.cfg;planRender("lb",c);partRender("lb");partSet("lb",c.partenza);$("#lbRid").checked=!!c.ridotti;$("#lbScala").value=dec(c.scala);$("#lbNome").value=c.nome;$("#lbPar").value=c.parallelo;$("#lbMonOn").checked=c.monitor!==false;$("#lbMonS").value=c.monitor_s||30;$("#lbHint").textContent=planHint(c);$("#lbTimes").innerHTML=planTimes(c)}
@@ -2555,7 +2590,7 @@ $("#sqeDel").onclick=async()=>{const n=$("#sqeSel").value;if(!confirm(`Eliminare
 
 /* --- Campo --- */
 async function msLoad(){try{const d=await api("/api/sc/mass");MS.cfg=d.cfg;MS.rows=d.colonnine;MS.so=d.soglie;LB.seqs=d.sequenze;
-  $("#msScript").textContent=d.script?`prova_schermo.sh ${d.script}`:"ATTENZIONE: prova_schermo.sh mancante accanto a server.py";
+  $("#msScript").textContent=d.script?`prova_schermo.sh ${d.script}`:"ATTENZIONE: "+(d.script_err||"prova_schermo.sh mancante accanto a server.py");
   if(!MS.loaded){MS.rows.forEach(r=>MS.sel.add(r.seriale));MS.loaded=true}
   msForm();msTable();const live=d.runs.find(r=>!r.done);if(live&&!MS.run){MS.run=live.id;msPoll()}monFetch("mass",false)}catch(e){fail(e)}}
 function msForm(){const c=MS.cfg;planRender("ms",c);partRender("ms");partSet("ms",c.partenza);$("#msRid").checked=!!c.ridotti;$("#msScala").value=dec(c.scala);
@@ -2716,6 +2751,48 @@ $("#pqBody").addEventListener("click",async e=>{
 document.addEventListener("click",e=>{const b=e.target.closest("[data-pq]");if(!b)return;e.preventDefault();e.stopPropagation();
   const after=b.closest("#p-an")?anLoad:b.closest("#p-co")?coLoad:b.closest("#p-pg")?pgLoad:b.closest("#p-lab")?lbLoad:null;openPerche(b.dataset.pq,after)},true);
 const pqBtn=f=>`<button class="btn no-print" data-pq="${esc(f)}" style="padding:1px 7px;font-size:12px" title="Perché questo esito">perché</button>`;
+
+/* ---------- panoramica Prova: una riga per colonnina, pallini, riquadro e dettagli ---------- */
+const OV={last:{},open:""};
+const ovCol=t=>/anomal|bloccat|non raggiung|script vecchio|ultima interrotta|ultima non partita|piano interrotto|errore/.test(t)?"ko":/in corso|attesa della base|diagnost/.test(t)?"run":/programmata|pausa/.test(t)?"wait":/completata|ultima non valida|^libera|fermata|pulita/.test(t)?(/non valida/.test(t)?"wait":"ok"):"idle";
+const ovAd=s=>/in esecuzione/.test(s)?"c-run pulse":/con problemi|interrotto|fallito|bloccato/.test(s)?"c-ko":/non valide|saltato|non verificabile/.test(s)?"c-wait":/completato/.test(s)?"c-ok":/non eseguito/.test(s)?"c-idle":"c-off";
+const ovAgo=t=>{if(!t)return"mai";const s=Math.max(0,Math.round(Date.now()/1000-t));return s<60?`${s} s fa`:s<3600?`${Math.floor(s/60)} min fa`:tHM(t)};
+function ovRows(V){const auto=$("#lbMonOn").checked,iv=+$("#lbMonS").value||30;
+  const cat=t=>{const c=ovCol(t);return c==="wait"&&!/programmata|pausa/.test(t)?"ok":c};
+  const n=k=>V.filter(v=>cat(v.stato||"")===k).length,pr=V.filter(v=>(v.n_gravi??(v.anomalie||[]).filter(a=>a.gravita==="errore").length)>0).length;
+  $("#lbOvBar").innerHTML=V.length?`<span class="ovchip">${V.length} colonnine</span><span class="ovchip"><span class="sdot c-run"></span>${n("run")} in corso</span><span class="ovchip"><span class="sdot c-wait"></span>${n("wait")} programmate o in pausa</span><span class="ovchip"><span class="sdot c-ok"></span>${n("ok")} finite</span><span class="ovchip"><span class="sdot c-ko"></span>${n("ko")} con problemi</span>${pr?`<span class="ovchip" style="color:var(--err)">⚠ ${pr} con anomalie gravi</span>`:""}${auto?"":`<span class="ovchip">aggiornamento automatico spento</span>`}`:"";
+  $("#lbOv").innerHTML=V.map(v=>{const st=v.stato||"",c=ovCol(st),g=v.n_gravi??(v.anomalie||[]).filter(a=>a.gravita==="errore").length,w=v.n_avvisi??(v.anomalie||[]).filter(a=>a.gravita==="avviso").length;
+    const fresh=v.letto&&!v.errore&&Date.now()/1000-v.letto<3*iv+15,hb=v.errore?"c-ko":!auto&&!fresh?"c-off":fresh?"c-ok":"c-wait",nw=v.letto&&OV.last[v.station_id]&&v.letto!==OV.last[v.station_id];
+    const av=(v.avvii||[]).map(a=>`<i class="ad ${ovAd(a.stato)}" title="${esc(a.nome)} · ${esc(a.stato)} · ${a.fatti}/${a.passi} passi"></i>`).join("");
+    const [d,t]=v.avanzamento||[0,0];
+    const now=v.corrente_txt?esc(v.corrente_txt):v.prossimo&&/programmata|pausa/.test(st)?`prossimo avvio ${tHM(v.prossimo)}`:esc((v.dettaglio||"").slice(0,90));
+    return `<tr data-ovsid="${v.station_id}"><td><span class="hb ${hb} ${nw?"flash":""}" title="${v.errore?"ultima lettura non riuscita: "+esc(v.errore):"ultima lettura "+ovAgo(v.letto)}"></span></td>
+      <td><b>${esc(v.colonnina)}</b></td><td style="white-space:nowrap"><span class="sdot c-${c} ${c==="run"?"pulse":""}"></span>${esc(st||"non letta")}</td>
+      <td style="white-space:nowrap">${av||`<span class="hint">—</span>`} ${t?`<span class="hint">${d}/${t} passi</span>`:""}</td>
+      <td class="hint" style="max-width:380px">${now}</td>
+      <td>${g?`<span class="sdot c-ko"></span><b style="color:var(--err)">${g}</b> `:""}${w?`<span class="sdot c-wait"></span>${w}`:""}${!g&&!w?`<span class="hint">—</span>`:""}</td>
+      <td class="hint" style="white-space:nowrap">${ovAgo(v.letto)}</td></tr>`}).join("")||`<tr><td colspan="7" class="empty">Nessuna colonnina: selezionale a sinistra e premi Avvia o Stato.</td></tr>`;
+  V.forEach(v=>{if(v.letto)OV.last[v.station_id]=v.letto});if(OV.open&&$("#dOv").open)ovPop(OV.open,true)}
+function ovPop(sid,keep){const v=MON.lab.views.find(x=>x.station_id===sid);if(!v)return;OV.open=sid;const st=v.stato||"",c=ovCol(st);
+  const an=(v.anomalie||[]).filter(a=>a.gravita!=="info");
+  $("#ovBody").innerHTML=`<div class="row" style="gap:10px;align-items:center"><span class="sdot c-${c}" style="width:16px;height:16px"></span><b style="font-size:16px">${esc(v.colonnina)}</b><span class="stb ${c}">${esc(st||"non letta")}</span><span class="grow"></span><button class="btn" data-ovx>✕</button></div>
+    <div class="ovsec"><b class="t">Adesso</b>${v.corrente_txt?esc(v.corrente_txt):esc(v.dettaglio||"—")}${v.prossimo?`<div class="hint">prossimo avvio ${tHM(v.prossimo)}</div>`:""}</div>
+    ${(v.avvii||[]).length?`<div class="ovsec"><b class="t">Avvii</b>${v.avvii.map(a=>`<div><i class="ad ${ovAd(a.stato)}"></i>${esc(a.nome)} <span class="hint">· ${esc(a.stato)} · ${a.fatti}/${a.passi} passi</span></div>`).join("")}</div>`:""}
+    <div class="ovsec"><b class="t">Problemi</b>${an.length?an.map(a=>`<div style="margin:6px 0;padding-left:8px;border-left:3px solid var(--${a.gravita==="errore"?"err":"warn"})"><b>${esc(a.titolo)}</b><div class="hint">${esc((a.causa||[])[1]||a.dettaglio||"")}</div>${a.azione?`<div>${esc(a.azione)}</div>`:""}${a.pulsante?`<button class="btn ${a.pulsante==="ferma"?"danger":""}" data-monact="${a.pulsante}" data-sid="${v.station_id}" data-pg="lab" style="margin-top:4px">${{ferma:"Ferma (ripristino)",verifica:"Verifica",raccogli:"Raccogli e valuta"}[a.pulsante]}</button>`:""}</div>`).join(""):`<span class="ok">✓ nessuno</span>`}</div>
+    <div class="ovsec hint">${v.errore?`<span class="err">Ultima lettura non riuscita: ${esc(v.errore)}</span><br>`:""}Letta ${ovAgo(v.letto)}${v.esecuzione?" · esecuzione "+esc(v.esecuzione):""}${v.storico?" · dati dell'ultima lettura salvata":""}</div>
+    <div class="row" style="gap:6px;margin-top:12px;flex-wrap:wrap"><button class="btn primary" data-ovfull="${v.station_id}">Tutti i dettagli</button><button class="btn" data-ovnow="${v.station_id}">Aggiorna ora</button>
+      <button class="btn" data-monact="verifica" data-sid="${v.station_id}" data-pg="lab">Verifica</button><button class="btn danger" data-monact="ferma" data-sid="${v.station_id}" data-pg="lab">Ferma</button><button class="btn" data-monact="raccogli" data-sid="${v.station_id}" data-pg="lab">Raccogli e valuta</button></div>`;
+  if(!keep&&!$("#dOv").open)$("#dOv").showModal()}
+function ovFull(sid){const v=MON.lab.views.find(x=>x.station_id===sid);if(!v)return;$("#ovFullT").textContent=v.colonnina;
+  $("#ovFullBody").innerHTML=(v.step||[]).length?monPanel(v,"lab"):`<div class="empty">Dettagli non ancora letti: premi «Aggiorna ora».</div>`;if(!$("#dOvFull").open)$("#dOvFull").showModal()}
+$("#lbOv").addEventListener("click",e=>{const tr=e.target.closest("tr[data-ovsid]");if(!tr)return;clearTimeout(OV.t);OV.t=setTimeout(()=>ovPop(tr.dataset.ovsid),230)});
+$("#lbOv").addEventListener("dblclick",e=>{const tr=e.target.closest("tr[data-ovsid]");if(!tr)return;clearTimeout(OV.t);ovFull(tr.dataset.ovsid)});
+$("#dOv").addEventListener("click",async e=>{const t=e.target;if(t===$("#dOv")||t.dataset.ovx!==undefined){$("#dOv").close();OV.open="";return}
+  if(t.dataset.ovfull){$("#dOv").close();ovFull(t.dataset.ovfull);return}
+  if(t.dataset.ovnow){toast("Lettura della colonnina (solo lettura)…");await monFetch("lab",true,[t.dataset.ovnow]);return}
+  if(t.dataset.monact)$("#dOv").close()});
+$("#ovFullX").onclick=()=>$("#dOvFull").close();
+setInterval(()=>{if($("#p-lab").classList.contains("on")&&MON.lab.views.length)$$("#lbOv tr[data-ovsid] td:last-child").forEach((td,i)=>{const v=MON.lab.views[i];if(v)td.textContent=ovAgo(v.letto)})},5000);
 /* ---------- monitor delle esecuzioni (stessa fonte per Stato, monitor e Campo) ---------- */
 const MON={lab:{views:[],timer:null,open:new Set()},mass:{views:[],timer:null,open:new Set(),det:""}};
 const MSTK={"in esecuzione":"run","completato":"ok","fallito":"ko","bloccato":"ko","interrotto":"ko","non verificabile":"wait","in attesa":"idle","saltato":"wait","non eseguito":"idle"};
@@ -2766,7 +2843,7 @@ async function monFetch(pg,aggiorna,ids){const st=MON[pg];clearTimeout(st.timer)
     if(pg==="lab")monRenderLab();else monRenderMass();if(aggiorna){if(pg==="lab"){const x=await api("/api/sc/lab");LB.stato=x.stato||{}}else msLoadQuiet()}}
   catch(e){if(aggiorna)fail(e)}
   const vis=$(`#p-${pg}`).classList.contains("on");st.timer=setTimeout(()=>monFetch(pg,false),vis?5000:20000)}
-function monRenderLab(){const V=MON.lab.views;$("#lbMon").innerHTML=V.length?V.map(v=>monPanel(v,"lab")).join(""):`<div class="empty">Nessuna esecuzione attiva per le colonnine selezionate: avvia una prova o premi «Stato».</div>`}
+function monRenderLab(){ovRows(MON.lab.views);if($("#dOvFull").open){const sid=MON.lab.views.find(v=>v.colonnina===$("#ovFullT").textContent)?.station_id;if(sid&&!$("#ovFullBody").matches(":hover"))ovFull(sid)}}
 function monRenderMass(){const V=MON.mass.views;
   $("#msMonBody").innerHTML=V.map(v=>{const cur=(v.step||[]).find(r=>r.id===v.corrente),an=v.anomalie||[],g=an.filter(a=>a.gravita==="errore").length,w=an.filter(a=>a.gravita==="avviso").length,[d,t]=v.avanzamento||[0,0];
     return `<tr class="res" data-monsid="${v.station_id}" style="cursor:pointer"><td><b style="font-weight:600">${esc(v.colonnina)}</b></td><td>${v.mai_letto?`<span class="hint">non letta</span>`:stBadge({stato:v.stato,dettaglio:v.dettaglio})}</td><td>${cur?esc(cur.nome)+" "+mst(cur.stato):""}</td>
