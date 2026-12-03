@@ -1,5 +1,5 @@
 #!/bin/sh
-# prova_schermo.sh 2.9.0 — acquisizione dati per il rilevamento del distacco dello schermo, sulla colonnina.
+# prova_schermo.sh 2.10.1 — acquisizione dati per il rilevamento del distacco dello schermo, sulla colonnina.
 #
 # Tutti i parametri stanno in prova_schermo.conf (creato dal generatore). Senza file valgono i valori qui sotto.
 # Un altro file di impostazioni: CONF=/percorso/altro.conf sh prova_schermo.sh ...
@@ -45,7 +45,7 @@
 #      e nessuna prova attiva, ripristina;
 #   5. soglie di sicurezza, ricarica, FAULT e pagina muta interrompono subito la prova.
 
-VERSIONE="2.9.0"
+VERSIONE="2.10.1"
 CONF="${CONF:-$(cd "$(dirname "$0")" 2>/dev/null && pwd)/prova_schermo.conf}"
 [ -f "$CONF" ] && . "$CONF"
 BASE="${DIR:-/home/root/test}"       # blocco, segnali e piano stanno qui anche se una sequenza sposta i dati altrove
@@ -223,8 +223,8 @@ prova_procs() {                     # "PID ruolo comando" di ogni processo prova
             *grep*|*awk*|*tail*|*" cat "*) continue;;
             *--alle*|*--tra*|*--subito*|*--esegui-piano*) r=piano;;
             *"--continua "*) r=continua;;
-            *--controlli*|*--diagnosi*) r=controlli;;
-            *--guardia*|*--stato*|*--monitor*|*--ferma*|*--pulisci*|*--processi*|*--verifica*|*--archivio*|*--ripristina*|*--annulla*|*--continua-*) r=servizio;;
+            *--controlli*|*--diagnosi*|*--test-aux*) r=controlli;;
+            *--guardia*|*--stato*|*--monitor*|*--ferma*|*--pulisci*|*--processi*|*--verifica*|*--archivio*|*--ripristina*|*--annulla*|*--continua-*|*--pagina*) r=servizio;;
             *) r=prova
                # sottoshell della prova (stesso comando): il guardiano a tempo è quella registrata in .wd_pid,
                # le altre sono letture di un istante e non si elencano
@@ -397,6 +397,123 @@ EOF_STEPS
 
 # ================= modi di servizio =================
 case "$1" in
+--pagina)
+    # solo lettura: i nomi e i valori della pagina web della colonnina, una riga per voce (per scegliere i parametri del test)
+    read_page
+    [ -z "$PAGE" ] && { echo "PAGINA_ERRORE;pagina web non leggibile ($URL)"; exit 1; }
+    echo "$LINES" | sed 's/^/PAGINA;/'
+    echo "PAGINA_FINE"; exit 0;;
+--test-aux)
+    # Test della scheda PS4GAUX. Rapido: legge la pagina per N secondi e controlla i parametri scelti (TA_PARAMS), nessun comando.
+    # Completo (secondo argomento «completo»): poi ventola 60 s e riscaldatore 90 s, con lettura delle uscite e di AUX, e ripristino.
+    # TA_PARAMS: una riga per parametro «NOME;tipo;a;b», tipo = letto | varia | uguale (a = espressione) | tra (a = minimo, b = massimo)
+    # TA_FERMI: nomi separati da «;». Se TUTTI restano identici per tutta la lettura i dati della scheda sono fermi (PS4GAUX che non
+    # aggiorna la pagina): un valore singolo può restare uguale a riposo, l'insieme di tensioni, LED, LUX e AUX no.
+    if [ -n "$TA_CONF" ] && [ -f "$TA_CONF" ]; then case "$TA_CONF" in */*) . "$TA_CONF";; *) . "./$TA_CONF";; esac; fi
+    : "${TA_PARAMS:=AUX TEMPERATURE;varia}"; : "${TA_FAN_S:=60}"; : "${TA_HEAT_S:=90}"; : "${TA_HEAT_MIN:=0.2}"
+    trap '' HUP
+    TS=$(date +%Y%m%d_%H%M%S); mkdir -p "$DIR/testaux"
+    read_page; CUID="$(get_value "CUID")"; [ -z "$CUID" ] && CUID="sconosciuto"
+    TAF="$DIR/testaux/testaux_${CUID}_$TS.txt"; RUNLOG="$TAF"; TAV="$DIR/testaux/.valori_$$"; TAG="$DIR/testaux/.fermi_$$"; : > "$TAV"; : > "$TAG"
+    ta() { echo "$*"; echo "$*" >> "$TAF"; }
+    DUR=$(( ${2:-120} )); [ "$DUR" -lt 10 ] && DUR=10
+    ta "TESTAUX_INIZIO;$CUID;$(date '+%Y-%m-%d %H:%M:%S');lettura ${DUR} s${3:+; completo: ventola ${TA_FAN_S} s e riscaldatore ${TA_HEAT_S} s};script $VERSIONE"
+    T1=$(now); N=0
+    while [ "$(now)" -lt $((T1 + DUR)) ]; do
+        read_page; N=$((N + 1))
+        echo "$TA_PARAMS" | while IFS=';' read -r nm ty a b; do
+            [ -z "$nm" ] && continue
+            printf '%s\t%s\t%s\n' "$nm" "$([ -n "$PAGE" ] && get_value "$nm")" "$([ -n "$PAGE" ] && echo 1 || echo 0)" >> "$TAV"
+        done
+        if [ -n "$TA_FERMI" ] && [ -n "$PAGE" ]; then
+            echo "$TA_FERMI" | tr ';' '\n' | while read -r nm; do [ -n "$nm" ] && printf '%s|' "$(get_value "$nm")"; done >> "$TAG"; echo >> "$TAG"
+        fi
+        sleep "$INTERVAL"
+    done
+    KO=""
+    PRES=$(echo "$TA_PARAMS" | while IFS=';' read -r nm ty a b; do
+        [ -z "$nm" ] && continue
+        awk -F'\t' -v nm="$nm" -v ty="$ty" -v a="$a" -v b="$b" '
+            $1 == nm { n++; if ($3 == 1) p++; v = $2; if (v != "") { l++; if (first == "") first = v; last = v
+                         x = v; gsub(",", ".", x); if (x ~ /^-?[0-9.]+$/) { k++; if (k == 1 || x + 0 < mn) mn = x + 0; if (k == 1 || x + 0 > mx) mx = x + 0
+                             if (ty == "tra" && (x + 0 < a + 0 || x + 0 > b + 0)) fuori++ }
+                         if (ty == "uguale" && toupper(v) !~ ("^(" toupper(a) ")$")) diversi++ } }
+            END { es = "OK"; det = ""
+                  if (!l) { es = "ASSENTE"; det = (p ? "nome non trovato nella pagina" : "pagina non leggibile") }
+                  else if (ty == "varia") { if (!k) { es = "KO"; det = "valore non numerico" } else if (mx == mn) { es = "KO"; det = "fermo: sempre " v } }
+                  else if (ty == "uguale") { if (diversi > l * 0.1) { es = "KO"; det = "diverso da " a " in " diversi " letture su " l } }
+                  else if (ty == "tra") { if (!k) { es = "KO"; det = "valore non numerico" } else if (fuori) { es = "KO"; det = fuori " letture fuori da " a "–" b } }
+                  else if (l < n * 0.9) { es = "KO"; det = "letto solo " l " volte su " n }
+                  printf "TESTAUX_P;%s;%s;%s;%s;%d;%d;%s;%s;%s;%s;%s\n", nm, ty, (ty == "tra" ? a "–" b : a), es, n, l, (k ? mn : ""), (k ? mx : ""), first, last, det }' "$TAV"
+    done)
+    echo "$PRES" | while read -r r; do [ -n "$r" ] && ta "$r"; done
+    rm -f "$TAV"
+    echo "$PRES" | grep -q ';KO;' && KO="parametri"
+    if [ -n "$TA_FERMI" ]; then
+        G=$(awk -v nomi="$TA_FERMI" -v dur="$DUR" '
+            BEGIN { gsub(";", ", ", nomi) }
+            { n++; if ($0 ~ /[^|]/) { k++; if (f == "") f = $0; else if ($0 != f) d++ } }
+            END { if (!k) printf "ASSENTE;%d;0;nessuno dei valori controllati (%s) trovato nella pagina", n, nomi
+                  else if (k < 6) printf "OK;%d;%d;lettura troppo breve per giudicare (%d letture)", n, d, k
+                  else if (!d) printf "KO;%d;0;tutti i valori controllati identici per %d s (%s): dati della scheda fermi?", n, dur, nomi
+                  else printf "OK;%d;%d;valori aggiornati (%d letture diverse dalla prima su %d)", n, d, d, k }' "$TAG")
+        ta "TESTAUX_G;dati fermi;$G"
+        case "$G" in KO*) KO="$KO dati_fermi";; esac
+    fi
+    rm -f "$TAG"
+    echo "$PRES" | grep -q 'pagina non leggibile' && KO="$KO pagina_non_leggibile"
+    echo "$PRES" | grep -q ';OK;\|;KO;' || KO="$KO nessun_parametro_letto"
+    if [ "$3" = "completo" ]; then
+        p=$(running_pid); q=$(sched_pid)
+        if [ -n "$p" ] || [ -n "$q" ] || [ -d "$LOCK" ]; then
+            ta "TESTAUX_C;rifiutato;c'è una prova o un piano in corso: usa Ferma prima del test completo"; KO="$KO completo_rifiutato"
+        else
+            mkdir "$LOCK" && echo $$ > "$LOCK/pid"
+            echo "$(date '+%Y-%m-%d %H:%M') $CUID testaux" > "$MARK"
+            ( trap '' HUP; sleep $((TA_FAN_S + TA_HEAT_S + 300))
+              grep -q testaux "$MARK" 2>/dev/null || exit 0          # test già chiuso: nessun intervento
+              printf '07;00;00;01;00;01\n' > "$CMD"; sleep 3; printf '05;00;TempContEn;1\n' > "$CMD"
+              echo "$(date '+%Y-%m-%d %H:%M:%S') guardiano del test PS4GAUX: ripristino" >> "$GLOG" ) </dev/null >/dev/null 2>&1 &
+            echo $! > "$BASE/.wd_pid"
+            ta_fine() { trap - EXIT INT TERM; send "07;00;00;01;00;01"; restore; ta "TESTAUX_RIPRISTINO;${RST%%|*};${RST#*|}"; rm -rf "$LOCK"; }
+            trap 'ta_fine' EXIT; trap 'ta "TESTAUX_C;interrotto;arresto dall esterno"; exit 2' INT TERM
+            send "05;00;TempContEn;0"; sleep 2
+            v=$(tc_read)
+            if [ -n "$v" ] && [ "$v" != 0 ]; then ta "TESTAUX_C;avviso;TempContEn letto $v invece di 0: la scheda potrebbe comandare le uscite da sola"; fi
+            fase() {   # fase NOME COMANDO SECONDI ATTESO_H ATTESO_F
+                send "$2"; F0=$(now); A0=""; A1=""; NH=0; NF=0; NL=0; OK_H=0; OK_F=0
+                while [ "$(now)" -lt $((F0 + $3)) ]; do
+                    read_page; AX="$(num "$(get_value "AUX TEMPERATURE")")"
+                    [ -n "$AX" ] && { [ -z "$A0" ] && A0="$AX"; A1="$AX"; }
+                    if gt "$AX" "$AUX_MAX"; then ta "TESTAUX_C;interrotto;AUX TEMPERATURE $AX oltre $AUX_MAX"; KO="$KO sicurezza"; return; fi
+                    if [ $(( $(now) - F0 )) -ge 15 ]; then
+                        h="$(get_value "AUX HEATER POWER")"; f="$(get_value "AUX FAN POWER")"
+                        [ -n "$h" ] && { NH=$((NH + 1)); [ "$(onoff "$h")" = "$4" ] && OK_H=$((OK_H + 1)); }
+                        [ -n "$f" ] && { NF=$((NF + 1)); [ "$(onoff "$f")" = "$5" ] && OK_F=$((OK_F + 1)); }
+                    fi
+                    sleep "$INTERVAL"
+                done
+                DA=$(awk -v a="$A0" -v b="$A1" 'BEGIN { if (a != "" && b != "") printf "%.2f", b - a }')
+                ta "TESTAUX_F;$1;$A0;$A1;$DA;$NH;$OK_H;$NF;$OK_F"
+            }
+            fase ventola "07;01;00;01;00;01" "$TA_FAN_S" 0 1
+            FV="$NF;$OK_F"
+            [ "$NF" -gt 0 ] && [ $((OK_F * 2)) -lt "$NF" ] && KO="$KO ventola_non_letta_accesa"
+            send "07;00;00;01;00;01"; sleep 10
+            case "$KO" in *sicurezza*) ;; *)
+                fase riscaldatore "07;00;01;01;00;01" "$TA_HEAT_S" 1 0
+                [ "$NH" -gt 0 ] && [ $((OK_H * 2)) -lt "$NH" ] && KO="$KO riscaldatore_non_letto_acceso"
+                if awk -v d="$DA" -v m="$TA_HEAT_MIN" 'BEGIN { exit !(d == "" || d + 0 < m + 0) }'; then KO="$KO AUX_non_sale_col_riscaldatore"
+                else case "$KO" in *dati_fermi*)      # a riposo i valori erano identici, ma AUX sale col riscaldatore: la scheda aggiorna i dati
+                    KO=$(echo "$KO" | sed 's/ *dati_fermi//'); ta "TESTAUX_C;avviso;valori fermi durante la lettura, ma AUX sale col riscaldatore: la scheda aggiorna i dati";; esac
+                fi;;
+            esac
+            ta_fine
+        fi
+    fi
+    if [ -z "$KO" ]; then ta "TESTAUX;$CUID;OK;"; else ta "TESTAUX;$CUID;KO;$(echo $KO)"; fi
+    ta "TESTAUX_FILE;$TAF"
+    exit 0;;
 --ripristina)
     log "Ripristino manuale."; restore; exit 0;;
 --guardia)

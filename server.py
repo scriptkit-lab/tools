@@ -36,7 +36,7 @@ import paramiko
 PARAMIKO_VER = getattr(paramiko, "__version__", "?")
 
 APP_NAME = "PoleDesk"
-VERSION = "1.32.0"
+VERSION = "1.38.3"
 
 FROZEN = getattr(sys, "frozen", False)          # True quando gira come PoleDesk.exe
 UPDATED = os.environ.get("POLEDESK_UPDATED") == "1"
@@ -563,7 +563,7 @@ def fs_read(st, path):
         try:
             size = sftp.stat(path).st_size or 0
             if size > MAX_READ:
-                raise OSError(f"file troppo grande per l'editor ({size} byte): usa la scheda Log")
+                raise OSError(f"file troppo grande per l'editor ({size} byte): usa Avanzate → Log di sistema della colonnina")
             with sftp.open(path, "rb") as f:
                 data = f.read()
         finally:
@@ -3259,8 +3259,66 @@ def profile_force(body):
     return {"esito": ev.get("esito"), "eval": json.loads(json.dumps(ev, default=str))}
 
 
+_SERIE_NO = {"epoch", "timestamp", "cuid", "passo", "nome_passo", "evento", "ok", "data", "ora"}
+_SERIE_ON = {"ON", "TRUE", "YES", "CONNECTED", "OK", "SI", "SÌ"}
+_SERIE_OFF = {"OFF", "FALSE", "NO", "DISCONNECTED", "KO", "NOT CONNECTED"}
+
+
+def _serie_val(v):
+    x = _fnum(v)
+    if x is not None:
+        return x
+    u = str(v or "").strip().upper()
+    return 1.0 if u in _SERIE_ON else 0.0 if u in _SERIE_OFF else None
+
+
+def _serie_colonne(path, solo_passi):
+    """Tutte le colonne del CSV come serie numeriche (on/off e connesso → 1/0), allineate ai campioni usati nel grafico."""
+    with path.open(encoding="utf-8-sig") as f:
+        data = list(csv.DictReader(f, delimiter=";"))
+    t, cols = [], {}
+    for r in data:
+        try:
+            tt = float(r["epoch"]) if r.get("epoch") else datetime.fromisoformat(r["timestamp"]).timestamp()
+            ps = int(r.get("passo") or 0)
+        except (ValueError, KeyError, TypeError):
+            continue
+        if solo_passi and (ps < 1 or str(r.get("ok", "1")).strip() not in ("1", "True", "true")):
+            continue
+        t.append(tt)
+        for k, v in r.items():
+            if k and k not in _SERIE_NO:
+                cols.setdefault(k, []).append(_serie_val(v))
+    n = len(t)
+    return t, {k: v for k, v in cols.items() if len(v) == n and any(x is not None for x in v)}
+
+
+def sc_giornate():
+    """File dell'acquisizione continua (una giornata per file), per i grafici."""
+    out = []
+    for p in sorted(SC_DATI.glob("*/continua/*_continua_*.csv"), reverse=True):
+        m = re.search(r"_continua_(\d{8})", p.name)
+        g = m.group(1) if m else ""
+        out.append({"file": p.name, "cuid": p.parent.parent.name, "giorno": f"{g[6:8]}/{g[4:6]}/{g[:4]}" if g else "", "kb": round(p.stat().st_size / 1024)})
+    return out[:400]
+
+
 def profile_series(name):
     """Campioni di una prova registrata (PoleDesk o prova_schermo.sh), per i grafici."""
+    if "_continua_" in (name or ""):
+        if not re.fullmatch(r"[A-Za-z0-9._-]+\.csv", name):
+            raise KeyError("file non valido")
+        p = next(iter(SC_DATI.glob(f"*/continua/{name}")), None)
+        if p is None:
+            raise KeyError("file dell'acquisizione continua non trovato")
+        t, x = _serie_colonne(p, False)
+        g = lambda k: x.get(k) or [None] * len(t)
+        m = re.search(r"_continua_(\d{8})", name)
+        gg = m.group(1) if m else ""
+        return {"file": name, "t": t, "passo": [0] * len(t), "aux": g("aux_temperature"), "temp": g("temperature"), "cpu": g("cpu_temperature"),
+                "led": g("aux_leds_current"), "lux": g("aux_lux"), "phases": [], "t_on": [], "fit": [], "x": x, "giornata": True,
+                "row": {"file": name, "cuid": p.parent.parent.name, "data_ora": f"{gg[6:8]}/{gg[4:6]}/{gg[:4]} (giornata intera)" if gg else name,
+                        "configurazione": "acquisizione continua", "esito": ""}}
     path = sc_series_path(name)
     rows, phase_t, phases, _ = _load_test_csv(path)
     rows = [r for r in rows if r["ok"]]
@@ -3279,6 +3337,15 @@ def profile_series(name):
     if not out["fit"] and path.parent != PROF_DIR:      # prove di Prova/Campo: accensione della ventola dalle misure
         u = (_UNI["dec"] or {}).get(name)
         out["t_on"] = [m.get("t_on") for m in ((u or {}).get("ev") or {}).get("misure", [])]
+    try:
+        tx, x = _serie_colonne(path, True)
+        if len(tx) == len(out["t"]):
+            out["x"] = x
+        else:                                  # allineamento per tempo se il numero di campioni non coincide
+            pos = {round(a): i for i, a in enumerate(tx)}
+            out["x"] = {k: [v[pos[round(a)]] if round(a) in pos else None for a in out["t"]] for k, v in x.items()}
+    except Exception:
+        out["x"] = {}
     return out
 
 
@@ -3514,6 +3581,7 @@ EDITABLE = {"configurazione": "config", "luogo": "place", "temp_esterna": "ambie
 
 def profile_edit(body):
     """Corregge i dati descrittivi di una prova (luogo, temperatura esterna, schermo, LED, note, campagna)."""
+    esiti_sblocca(str(body.get("file") or ""))
     file = _check_names([body.get("file")])[0]
     f = body.get("fields") or {}
     with LOCK:
@@ -4260,7 +4328,61 @@ CONT_DEFAULT = {"ogni_ore": 4, "volte": 6, "ore_dalle": False, "continua": False
                 "monitor": True, "monitor_timeout": 30}
 LAB_DEFAULT = {"quando": "subito", "ora": "22:00", "giorni": 3, "sequenze": ["T2"], "ruota": False, "parti_sempre": False,
                "pausa_min": 60, "base_min": 30, "ridotti": False, "scala": 0.05, "nome": "lab", "parallelo": 5, "dir": "/home/root/test",
-               "monitor_s": 30}
+               "monitor_s": 30, "testaux": None}
+# test della scheda PS4GAUX (Prove → Test PS4GAUX): parametri della pagina web da controllare
+_OKRX = "CONNECTED|ON|OK|TRUE|YES|1"
+TA_FERMI = "AUX TEMPERATURE, AUX LEDS CURRENT, AUX SUPPLY 12V, AUX SUPPLY 5V, AUX LUX"
+TA_DEFAULT = {"secondi": 180, "completo": False, "heat_min": 0.2, "fermi_on": True, "fermi": TA_FERMI, "params": [
+    {"nome": "AUX TEMPERATURE", "tipo": "letto", "a": "", "b": "", "on": True},     # «varia» può dare falsi KO: a riposo AUX resta uguale per minuti
+    {"nome": "AUX FAULT", "tipo": "uguale", "a": "0|NO|FALSE|OK|NONE|NO FAULT", "b": "", "on": True},
+    {"nome": "AUX SUPPLY 12V", "tipo": "tra", "a": "11", "b": "13", "on": True},
+    {"nome": "AUX SUPPLY 5V", "tipo": "tra", "a": "4.5", "b": "5.5", "on": False},
+    {"nome": "AUX LEDS CURRENT", "tipo": "letto", "a": "", "b": "", "on": True},
+    {"nome": "AUX LUX", "tipo": "letto", "a": "", "b": "", "on": False},
+    {"nome": "AUX HEATER POWER", "tipo": "letto", "a": "", "b": "", "on": True},
+    {"nome": "AUX FAN POWER", "tipo": "letto", "a": "", "b": "", "on": True},
+    {"nome": "PSG4X CONNECTED", "tipo": "uguale", "a": _OKRX, "b": "", "on": False},
+    {"nome": "DISPLAY CONNECTED", "tipo": "uguale", "a": _OKRX, "b": "", "on": False}]}
+
+
+def _ta_cfg(raw):
+    """Parametri del test PS4GAUX ripuliti (niente caratteri che rompono il file di impostazioni dello script)."""
+    t = {**TA_DEFAULT, **(raw or {})}
+    bad = re.compile(r"[;'\n\r\\`$]")
+    ps = []
+    for x in t.get("params") or []:
+        nm = str(x.get("nome") or "").strip()
+        if not nm:
+            continue
+        if bad.search(nm):
+            raise ValueError(f"test PS4GAUX: nome non valido «{nm}» (niente ; ' ` $ \\)")
+        tipo = x.get("tipo") if x.get("tipo") in ("letto", "varia", "uguale", "tra") else "letto"
+        a, b = str(x.get("a") or "").strip(), str(x.get("b") or "").strip()
+        if re.search(r"[;'\n\r`$\\]", a + b):
+            raise ValueError(f"test PS4GAUX: valore non valido per {nm}")
+        if tipo == "tra":
+            for v in (a, b):
+                try:
+                    float(v.replace(",", "."))
+                except ValueError:
+                    raise ValueError(f"test PS4GAUX: per {nm} servono minimo e massimo numerici")
+            a, b = a.replace(",", "."), b.replace(",", ".")
+        if tipo == "uguale" and not a:
+            raise ValueError(f"test PS4GAUX: per {nm} scrivi il valore atteso")
+        ps.append({"nome": nm, "tipo": tipo, "a": a, "b": b, "on": bool(x.get("on", True))})
+    try:
+        sec = max(10, min(1800, int(float(t.get("secondi") or 120))))
+        hm = max(0.0, min(5.0, float(str(t.get("heat_min", 0.2)).replace(",", "."))))
+    except ValueError:
+        raise ValueError("test PS4GAUX: durata o salita minima non numeriche")
+    fermi = [x.strip() for x in str(t.get("fermi") or "").split(",") if x.strip()]
+    for nm in fermi:
+        if bad.search(nm):
+            raise ValueError(f"test PS4GAUX: nome non valido nei «dati fermi»: «{nm}»")
+    return {"secondi": sec, "completo": bool(t.get("completo")), "heat_min": hm, "params": ps,
+            "fermi_on": bool(t.get("fermi_on", True)) and bool(fermi), "fermi": ", ".join(fermi)}
+
+
 MASS_DEFAULT = {"quando": "una", "ora": "00:30", "giorni": 1, "sequenze": ["T2", "T2L"], "ruota": False, "parti_sempre": False,
                 "pausa_min": 60, "base_min": 30, "ridotti": False, "scala": 0.05, "nome": "campo", "usa_anagrafica": True,
                 "parallelo": 10, "dir": "/home/root/test", "monitor_s": 120}
@@ -4284,12 +4406,19 @@ def sc_soglie():
             c["regole"]["T2"].setdefault("frast_min", 0.025)
         c["esito"].update({k: v for k, v in SC_SOGLIE_INIZIALI["esito"].items() if k not in c["esito"]})
         save(F_SC_SOGLIE, c)
+    if "semplice" not in c:
+        # 1.33: regola semplice (pagina Schermi), attiva; soglie precompilate dalle regole esistenti, nessuna spuntata
+        reg = c.get("regole") if isinstance(c.get("regole"), dict) else SC_SOGLIE_INIZIALI["regole"]
+        c["semplice"] = {"attivo": True, "livello0": True, "seq": {sq: [{"ind": _SEM_DA_REGOLE[k][0], "verso": _SEM_DA_REGOLE[k][1], "soglia": float(v), "on": False}
+                                                                      for k, v in (r or {}).items() if k in _SEM_DA_REGOLE] for sq, r in reg.items()}}
+        save(F_SC_SOGLIE, c)
     out = _merge(SC_SOGLIE_INIZIALI, c)
     out["regole"] = c.get("regole") if isinstance(c.get("regole"), dict) else SC_SOGLIE_INIZIALI["regole"]
     return out
 
 
 def sc_soglie_save(body):
+    esiti_fissa(_sem_cfg(sc_soglie())["retro"])
     c = body.get("soglie") or {}
 
     def num(v, where):
@@ -4450,6 +4579,7 @@ def sc_cfg(kind):
     f, d = (F_SC_LAB, LAB_DEFAULT) if kind == "lab" else (F_SC_MASS, MASS_DEFAULT)
     c = {**CONT_DEFAULT, **d, **load(f, {})}
     c["partenza"] = {**PART_DEFAULT, **(c.get("partenza") or {})}
+    c["testaux"] = {**TA_DEFAULT, **(c.get("testaux") or {})}
     return c
 
 
@@ -5296,7 +5426,7 @@ def sc_action(body):
             if not f.exists():
                 raise ValueError(f"sequenza {s} mancante")
             if not _seq_parse(f.read_text(encoding="utf-8", errors="replace"))["passi"]:
-                raise ValueError(f"la sequenza {s} non ha passi (file {f} vuoto o rovinato): aprila in Prova → Avanzate → Sequenze e salvala, o eliminala")
+                raise ValueError(f"la sequenza {s} non ha passi (file {f} vuoto o rovinato): aprila in Prove → Avanzate → Sequenze e salvala, o eliminala")
             pa = c["partenza"]
             tail = ("\n# condizioni di partenza impostate in PoleDesk (" + ("Prova" if kind == "lab" else "Campo") + ")\n"
                     f"STABLE_TOL={pa['stable_tol']:g}\nPRE_WAIT_MIN={int(pa['pre_wait_min'])}\nMIN_UPTIME_H={int(round(pa['min_uptime_h']))}\n"
@@ -5350,6 +5480,22 @@ def sc_action(body):
                   "timeout": 30, "expect": "Acquisizione continua avviata"},
                  {"type": "comando", "command": ps + " --stato", "timeout": 60, "continue": True}]
         name = f"solo acquisizione continua ogni {c['continua_s']} s per {c['continua_ore']} h"
+    elif act == "testaux":
+        ta = _ta_cfg(body.get("testaux") or c.get("testaux"))
+        on = [x for x in ta["params"] if x["on"]]
+        if not on and not ta["fermi_on"]:
+            raise ValueError("test PS4GAUX: spunta almeno un parametro o il controllo dei dati fermi")
+        righe = "\n".join(";".join([x["nome"], x["tipo"], x["a"], x["b"]]) for x in on)
+        fermi = ";".join(x.strip() for x in ta["fermi"].split(",") if x.strip()) if ta["fermi_on"] else ""
+        add("testaux.conf", (f"# parametri del test PS4GAUX impostati in PoleDesk\nTA_PARAMS='{righe}'\nTA_HEAT_MIN={ta['heat_min']}\nTA_FERMI='{fermi}'\n").encode())
+        comp = ta["completo"]
+        steps = [{"type": "invia", "only": ["prova_schermo.sh", "testaux.conf"]},
+                 {"type": "comando", "command": f"cd {{{{dir}}}} && TA_CONF=testaux.conf sh prova_schermo.sh --test-aux {ta['secondi']}" + (" completo" if comp else ""),
+                  "timeout": ta["secondi"] + (480 if comp else 0) + 90, "expect": "TESTAUX;"}]
+        name = "test PS4GAUX " + ("completo (lettura, ventola, riscaldatore)" if comp else f"rapido ({ta['secondi']} s, solo lettura)")
+    elif act == "pagina":
+        steps = [{"type": "invia", "only": ["prova_schermo.sh"]}, {"type": "comando", "command": ps + " --pagina", "timeout": 60, "expect": "PAGINA_FINE"}]
+        name = "lettura dei nomi della pagina web"
     elif act == "verifica":
         # invia lo script (versione corrente) e controlla: nessun processo, nessun file di stato, TempContEn = 1
         steps = [{"type": "invia", "only": ["prova_schermo.sh"]}, {"type": "comando", "command": ps + " --verifica", "timeout": 60, "expect": "VERIFICA="}]
@@ -5419,6 +5565,7 @@ ESITI = ["staccato (diagnostica)", "staccato", "sospetto", "incerto", "attaccato
 F_SC_META = SC_DIR / "prove_meta.json"     # dati inseriti a mano per le prove di Prova e Campo (luogo, tipo, schermo, campagna, note)
 F_FORZ = SC_DIR / "forzature.json"          # prove forzate valide dall'operatore: {file: {data, nota, motivi}} (tutte le origini)
 F_ESCL = SC_DIR / "esclusioni_analisi.json"  # prove escluse a mano dalle analisi: {file: {data, motivo}}
+F_FISSI = SC_DIR / "esiti_fissati.json"     # 1.38.1: esiti delle prove già fatte, fissati quando si cambiano le regole senza ricalcolare il passato
 _EV_CACHE = {}
 _UNI = {"key": None, "rows": None, "dec": None}
 COND_FRAST = ("frast_min", "frast", ">=", "frastagliatura in ventola ≥ {} °C (solo all'aperto)")
@@ -5440,7 +5587,7 @@ def esiti_legenda(so=None):
     e, va, dg, b = _esito_cfg(so), so["validita"], so["diagnostica"], so.get("metodo_B") or {}
     nt = {"sempre": "sempre", "aperto": "solo all'aperto", "mai": "mai"}.get(va.get("notte", "aperto"), "solo all'aperto")
     regole = {seq: [lab.format(_fmt(float(r[k]), 3).rstrip("0").rstrip(",")) for k, _, _, lab in _cond_list() if k in r] for seq, r in (so.get("regole") or {}).items()}
-    return {"file": str(F_SC_SOGLIE), "esiti": [
+    es = [
         {"esito": "staccato (diagnostica)", "regola": "livello 0 scattato: ping allo schermo assente (≥ " + _fmt(float(dg["ping_ko_min_pct"]), 0) +
          "% falliti), AUX FAULT ≠ 0 (≥ " + _fmt(float(dg["aux_fault_min_pct"]), 0) + "% dei campioni)" + (", dati AUX fermi" if dg.get("aux_fermi") else "") +
          ", nella stessa notte della prova. La prova termica si fa comunque e il suo esito resta visibile."},
@@ -5458,7 +5605,21 @@ def esiti_legenda(so=None):
         {"esito": "incerto", "regola": f"metodo A e metodo B in disaccordo (B: attaccato se Ī/I₀ ≤ {_fmt(float(b.get('q_attaccato', 1.3)))}, distacco se "
          f"≥ {_fmt(float(b.get('q_staccato', 1.8)))}), oppure un indicatore entro ±{e['margine']:.0f}% della sua soglia che basterebbe a cambiare l'esito, "
          f"oppure meno di {e['min_calc']} condizioni calcolabili."},
-    ], "condizioni": regole, "nota": "Condizioni di distacco (metodo A, soglie fisse) per sequenza; la frastagliatura conta solo per le prove all'aperto."}
+    ]
+    sem = _sem_cfg(so)
+    if sem["attivo"]:
+        nomi = SEM_BREVE
+        regole = {sq: [f"{nomi.get(r['ind'], r['ind'])} {'≥' if r['verso'] == '>=' else '<'} {_fz(float(r['soglia']))}" for r in rs if r.get("on")]
+                  for sq, rs in sem["seq"].items()}
+        es = [x for x in es if x["esito"] in ("non valida", "taratura")]
+        if sem["livello0"]:
+            es.insert(0, {"esito": "staccato (diagnostica)", "regola": "livello 0 scattato nella stessa notte (ping allo schermo, AUX FAULT, dati AUX fermi): conta come una condizione in più dell'OR."})
+        es += [{"esito": "staccato", "regola": "regola semplice: ALMENO UNA delle condizioni spuntate nella pagina Schermi è vera (OR)."},
+               {"esito": "attaccato", "regola": "nessuna delle condizioni spuntate è vera (tra quelle calcolabili)."},
+               {"esito": "solo indicatori", "regola": "nessun parametro spuntato per quella sequenza, o nessuno calcolabile: la prova ha solo i valori."}]
+        return {"file": str(F_SC_SOGLIE), "esiti": es, "condizioni": regole,
+                "nota": "Regola semplice attiva (pagina Schermi): per ogni sequenza i parametri spuntati, in OR."}
+    return {"file": str(F_SC_SOGLIE), "esiti": es, "condizioni": regole, "nota": "Condizioni di distacco (metodo A, soglie fisse) per sequenza; la frastagliatura conta solo per le prove all'aperto."}
 
 
 def _diag_storico():
@@ -5490,6 +5651,283 @@ def _livello0(cuid, notte, so, diag):
 
 def _cat(n, e):
     return "attaccato" if n == 0 else "staccato" if n >= e["staccato_min"] else "sospetto" if n >= e["sospetto_min"] else "attaccato"
+
+
+# ---------------------------------------------------------------- regola semplice (pagina Schermi, 1.33)
+# staccato se ALMENO UNA condizione spuntata è vera (OR). Chiave, nome, unità, verso proposto, cosa serve per calcolarlo.
+SEM_IND = [
+    ("I", "Ī (velocità di raffreddamento in ventola)", "°C/min", ">=", "due coppie carica → misura con la ventola letta accesa"),
+    ("IA", "Ī/A", "", ">=", "Ī e un calo in ventola A di almeno 0,05 °C"),
+    ("A", "A (calo di AUX in ventola)", "°C", ">=", "la misura completa"),
+    ("R", "R = A / salita in carica", "", ">=", "una salita in carica di almeno 0,1 °C"),
+    ("rimbalzo", "rimbalzo a 15 min", "%", "<", "il passo dopo la misura 1 (Recupero) e un riferimento stabile"),
+    ("tau", "τ (costante di raffreddamento)", "s", "<", "una curva di raffreddamento che si possa interpolare"),
+    ("In", "In = Ī / (AUX − T aria)", "", ">=", "la temperatura dell'aria: meteo automatico attivo e coordinate della colonnina in anagrafica"),
+    ("Q", "Q = A / (AUX − T aria)", "", ">=", "come In: temperatura dell'aria"),
+    ("QB", "Ī/I₀ (rispetto alle tarature della colonnina)", "", ">=", "almeno N prove di taratura valide della stessa colonnina con la stessa sequenza"),
+    ("I_rel", "Ī rispetto alle sue ultime prove (Ī / mediana delle ultime prove valide)", "", ">=", "almeno 3 prove valide precedenti della stessa colonnina con la stessa sequenza (non servono tarature)"),
+    ("tau_rel", "τ rispetto alle sue ultime prove (τ / mediana delle ultime prove valide)", "", "<", "almeno 3 prove valide precedenti della stessa colonnina con la stessa sequenza (non servono tarature)"),
+    ("frast_ventola", "frastagliatura in ventola", "°C", ">=", "sempre calcolata (rumore di AUX: vento, schermo che vibra)"),
+    ("frast_carica", "frastagliatura in carica", "°C", ">=", "sempre calcolata"),
+    ("frast_recupero", "frastagliatura nel recupero", "°C", ">=", "sempre calcolata"),
+]
+SEM_KEYS = [k for k, *_ in SEM_IND]
+SEM_REL = {"QB", "I_rel", "tau_rel"}            # relativi: confronto con la colonnina stessa; gli altri sono a soglia fissa
+SEM_BREVE = {"I": "Ī", "IA": "Ī/A", "A": "A", "R": "R", "rimbalzo": "rimbalzo", "tau": "τ", "In": "In", "Q": "Q", "QB": "Ī/I₀",
+             "I_rel": "Ī/Ī ultime prove", "tau_rel": "τ/τ ultime prove",
+             "frast_ventola": "frast. ventola", "frast_carica": "frast. carica", "frast_recupero": "frast. recupero"}
+_SEM_DA_REGOLE = {"I_min": ("I", ">="), "IA_min": ("IA", ">="), "tau_max": ("tau", "<"), "R_min": ("R", ">="),
+                  "rimbalzo_max": ("rimbalzo", "<"), "In_min": ("In", ">="), "Q_min": ("Q", ">="), "frast_min": ("frast_ventola", ">=")}
+
+
+def _fz(v):
+    t = _fmt(v, 4)
+    return t.rstrip("0").rstrip(",") if "," in t else t
+
+
+def _sem_schermo(cfg):
+    x = (cfg or "").strip().lower()
+    return "staccato" if x.startswith(("stacc", "tolto", "distacc")) else "attaccato" if x.startswith("attacc") else ""
+
+
+def _sem_suggerisci(att, sta):
+    """Soglia che separa meglio i valori con schermo attaccato da quelli staccato (accuratezza bilanciata)."""
+    if not att or not sta:
+        return None
+    vals = sorted(set(att + sta))
+    cand = [(a + b) / 2 for a, b in zip(vals, vals[1:])] or vals
+    best = None
+    for thr in cand:
+        for op in (">=", "<"):
+            tp = sum(1 for v in sta if (v >= thr if op == ">=" else v < thr))
+            tn = sum(1 for v in att if not (v >= thr if op == ">=" else v < thr))
+            acc = (tp / len(sta) + tn / len(att)) / 2
+            if best is None or acc > best["acc"] + 1e-9:
+                best = {"verso": op, "soglia": thr, "acc": acc}
+    best["acc"] = round(best["acc"] * 100)
+    best["separati"] = best["acc"] == 100
+    return best
+
+
+def schermi_view():
+    """Pagina Schermi: regola semplice per sequenza (con valori visti e soglia suggerita) e stato di ogni colonnina."""
+    so = sc_soglie()
+    prove_unite()
+    items = sorted((_UNI["dec"] or {}).values(), key=lambda u: u["t"])
+    cfg = _sem_cfg(so)
+    ctx = {"tar": {}, "storia": _sem_ctx_storia(items)}
+    for u in items:
+        if u["tipo"] == "taratura" and u["ev"].get("valida") and (u["ev"].get("ind") or {}).get("I") is not None:
+            ctx["tar"].setdefault((u["cuid"], u["seq"]), []).append({"file": u["file"], "t": u["t"], "I": u["ev"]["ind"]["I"]})
+    NONDEC = ("non valida", "interrotta", "non partita", "taratura", "solo indicatori")
+    seqs = sorted({u["seq"] for u in items if u["seq"]} | set(cfg["seq"]) | {s["nome"] for s in sc_sequenze()})
+    stats = {}
+    for sq in seqs:
+        st = {}
+        for k in SEM_KEYS:
+            att, sta, n_tot, n_calc = [], [], 0, 0
+            for u in items:
+                if u["seq"] != sq or u["test"] or u["d"]["esito_termico"] in ("non valida", "interrotta", "non partita"):
+                    continue
+                n_tot += 1
+                v = _sem_val(k, u, ctx, so)
+                if v is None:
+                    continue
+                n_calc += 1
+                g = _sem_schermo(u["configurazione"])
+                (att if g == "attaccato" else sta if g == "staccato" else []).append(v)
+            st[k] = {"n_prove": n_tot, "n_calc": n_calc, "att": [min(att), max(att), len(att)] if att else None,
+                     "sta": [min(sta), max(sta), len(sta)] if sta else None, "sugg": _sem_suggerisci(att, sta)}
+        stats[sq] = st
+    by = {}
+    for u in items:
+        if not u["test"]:
+            by.setdefault(u["cuid"] or "?", []).append(u)
+    col = []
+    for cu, us in by.items():
+        dec = [u for u in us if u["d"]["esito"] not in NONDEC]
+        last, lv = us[-1], (dec[-1] if dec else None)
+        ver = next((_sem_schermo(u["configurazione"]) for u in reversed(us) if _sem_schermo(u["configurazione"])), "")
+        stato = lv["d"]["esito"] if lv else "nessun esito"
+        stato_s = "staccato" if stato.startswith("staccato") else "attaccato" if stato == "attaccato" else ""
+        cnt = {}
+        for u in us:
+            e = u["d"]["esito"]
+            cnt[e] = cnt.get(e, 0) + 1
+        col.append({"cuid": cu, "colonnina": last["colonnina"], "stato": stato,
+                    "stato_data": datetime.fromtimestamp(lv["t"]).strftime("%d/%m/%Y %H:%M") if lv and lv["t"] else "",
+                    "stato_file": lv["file"] if lv else "", "stato_seq": lv["seq"] if lv else "",
+                    "motivo": [c["condizione"] + f" (valore {_fmt(c['valore'], 3)})" for c in lv["d"]["condizioni"] if c.get("vera")] if lv else [],
+                    "ultima": {"data": datetime.fromtimestamp(last["t"]).strftime("%d/%m/%Y %H:%M") if last["t"] else "", "esito": last["d"]["esito"], "file": last["file"]},
+                    "verificato": ver, "discorde": bool(ver and stato_s and ver != stato_s),
+                    "n": len(us), "n_dec": len(dec), "n_staccato": sum(1 for u in dec if u["d"]["esito"].startswith("staccato")),
+                    "n_attaccato": sum(1 for u in dec if u["d"]["esito"] == "attaccato"), "conteggi": cnt,
+                    "storico": [{"file": u["file"], "data": datetime.fromtimestamp(u["t"]).strftime("%d/%m/%Y %H:%M") if u["t"] else "", "seq": u["seq"],
+                                 "esito": u["d"]["esito"], "motivo": "; ".join(c["condizione"] for c in u["d"]["condizioni"] if c.get("vera"))
+                                 or "; ".join(x["nome"] for x in u["d"]["validita"] if x["ok"] is False)} for u in us[-15:]]})
+    col.sort(key=lambda c: (0 if c["stato"].startswith("staccato") else 1 if c["discorde"] else 2 if c["stato"] == "attaccato" else 3, c["colonnina"] or c["cuid"]))
+    return {"cfg": cfg, "indicatori": [{"k": k, "nome": n, "unita": un, "verso": vs, "serve": sv, "gruppo": "relativo" if k in SEM_REL else "fisso"} for k, n, un, vs, sv in SEM_IND],
+            "seqs": seqs, "stats": stats, "colonnine": col, "rif_min": int((so.get("metodo_B") or {}).get("rif_min", 3))}
+
+
+def schermi_save(body):
+    retro = bool(body["retro"]) if "retro" in body else _sem_cfg(sc_soglie())["retro"]
+    esiti_fissa(retro)
+    c = load(F_SC_SOGLIE, {})
+    cur = c.get("semplice") or {}
+    cur["retro"] = retro
+    if "attivo" in body:
+        cur["attivo"] = bool(body["attivo"])
+    if "livello0" in body:
+        cur["livello0"] = bool(body["livello0"])
+    if "storico_n" in body:
+        try:
+            cur["storico_n"] = max(3, min(20, int(float(body["storico_n"]))))
+        except (TypeError, ValueError):
+            raise ValueError("«ultime prove» vuole un numero da 3 a 20")
+    if isinstance(body.get("seq"), dict):
+        seq = dict(cur.get("seq") or {})
+        for sq, rs in body["seq"].items():
+            sq = re.sub(r"[^A-Za-z0-9_-]", "", str(sq))
+            if not sq:
+                continue
+            out = []
+            for r in rs or []:
+                k = str(r.get("ind") or "")
+                if k not in SEM_KEYS:
+                    raise ValueError(f"parametro sconosciuto: {k}")
+                op = ">=" if r.get("verso") in (">=", "≥") else "<"
+                sv = str(r.get("soglia", "")).replace(",", ".").strip()
+                if sv == "":
+                    if r.get("on"):
+                        raise ValueError(f"{sq}: manca la soglia di {dict((x[0], x[1]) for x in SEM_IND)[k]}")
+                    continue
+                try:
+                    thr = float(sv)
+                except ValueError:
+                    raise ValueError(f"{sq}: soglia non numerica per {k}: {r.get('soglia')}")
+                if not math.isfinite(thr):
+                    raise ValueError(f"{sq}: soglia non valida per {k}")
+                out.append({"ind": k, "verso": op, "soglia": thr, "on": bool(r.get("on"))})
+            seq[sq] = out
+        cur["seq"] = seq
+    c["semplice"] = cur
+    save(F_SC_SOGLIE, c)
+    return schermi_view()
+
+
+def _sem_cfg(so):
+    c = so.get("semplice") or {}
+    return {"attivo": c.get("attivo", True) is not False, "livello0": c.get("livello0", True) is not False, "seq": c.get("seq") or {},
+            "storico_n": max(3, min(20, int(c.get("storico_n") or 5))), "retro": c.get("retro", True) is not False}
+
+
+def esiti_fissa(retro_nuovo):
+    """Prima di salvare regole nuove: se non vanno applicate al passato, fissa l'esito attuale delle prove già fatte."""
+    if retro_nuovo:
+        if F_FISSI.exists():
+            F_FISSI.unlink()
+        return
+    prove_unite(force=True)
+    fx = load(F_FISSI, {})
+    now = datetime.now().isoformat(timespec="minutes")
+    n = 0
+    for f, u in (_UNI["dec"] or {}).items():
+        if f not in fx:
+            fx[f] = {"data": now, "d": json.loads(json.dumps(u["d"], default=str))}
+            n += 1
+    save(F_FISSI, fx)
+    return n
+
+
+def esiti_sblocca(f):
+    """Un'azione su una prova (forza, luogo, schermo…) la fa ridecidere con le regole attuali."""
+    fx = load(F_FISSI, {})
+    if f in fx:
+        fx.pop(f)
+        save(F_FISSI, fx)
+
+
+def _sem_ctx_storia(items):
+    """Prove valide di ogni colonnina e sequenza, in ordine di tempo (per i parametri relativi alle ultime prove)."""
+    st = {}
+    for u in sorted(items, key=lambda x: x["t"]):
+        ind = (u["ev"].get("ind") or {})
+        if u["ev"].get("valida") and not u["test"] and u.get("stato_script", "") == "" and (ind.get("I") is not None or ind.get("tau") is not None):
+            st.setdefault((u["cuid"], u["seq"]), []).append({"file": u["file"], "t": u["t"], "I": ind.get("I"), "tau": ind.get("tau")})
+    return st
+
+
+def _sem_prev(u, ctx, so, k):
+    n = _sem_cfg(so)["storico_n"]
+    prev = [x[k] for x in (ctx.get("storia") or {}).get((u["cuid"], u["seq"]), []) if x["t"] < u["t"] and x["file"] != u["file"] and x[k] is not None]
+    return prev[-n:]
+
+
+def _sem_val(k, u, ctx, so):
+    """Valore di un parametro della regola semplice per una prova (None = non calcolato)."""
+    ev, ind = u["ev"], u["ev"].get("ind") or {}
+    if k.startswith("frast_"):
+        return (ev.get("frast") or {}).get(k[6:])
+    if k in ("I_rel", "tau_rel"):
+        base = k[:-4]
+        prev = _sem_prev(u, ctx, so, base)
+        v, m = ind.get(base), _median(_sem_prev(u, ctx, so, base))
+        return v / m if len(prev) >= 3 and v is not None and m else None
+    if k == "QB":
+        b = so.get("metodo_B") or {}
+        tar = [t for t in ctx["tar"].get((u["cuid"], u["seq"]), []) if t["file"] != u["file"]]
+        if len(tar) < int(b.get("rif_min", 3)) or ind.get("I") is None:
+            return None
+        I0 = _median([t["I"] for t in tar])
+        return ind["I"] / I0 if I0 else None
+    return ind.get(k)
+
+
+def _sem_perche_manca(k, u, ctx, so):
+    if k == "QB":
+        n = len([t for t in ctx["tar"].get((u["cuid"], u["seq"]), []) if t["file"] != u["file"]])
+        return f"{n} tarature valide su {int((so.get('metodo_B') or {}).get('rif_min', 3))} necessarie per questa colonnina e sequenza"
+    if k in ("I_rel", "tau_rel"):
+        n = len(_sem_prev(u, ctx, so, k[:-4]))
+        return f"{n} prove valide precedenti di questa colonnina con la sequenza {u['seq'] or '?'}: ne servono almeno 3"
+    if k in ("In", "Q") and u["ev"].get("Text") is None:
+        return "temperatura dell'aria non disponibile (meteo automatico spento o colonnina senza coordinate)"
+    return "non calcolabile: serve " + dict((x[0], x[4]) for x in SEM_IND)[k]
+
+
+def _sem_decidi(u, so, ctx, d):
+    """Esito con la regola semplice: staccato se almeno una condizione spuntata è vera."""
+    regole = [r for r in (_sem_cfg(so)["seq"].get(u["seq"]) or []) if r.get("on")]
+    if not regole:
+        d["catena"].append(f"regola semplice: nessun parametro scelto per la sequenza «{u['seq'] or '?'}» (pagina Schermi) → solo indicatori")
+        return "solo indicatori"
+    nomi = SEM_BREVE
+    vere, calc = [], []
+    for r in regole:
+        k, op, thr = r["ind"], r["verso"], float(r["soglia"])
+        v = _sem_val(k, u, ctx, so)
+        c = {"ind": k, "condizione": f"{nomi.get(k, k)} {'≥' if op == '>=' else '<'} {_fz(thr)}", "valore": v, "soglia": thr,
+             "verso": "≥" if op == ">=" else "<", "vera": None}
+        if v is None:
+            c["nota"] = _sem_perche_manca(k, u, ctx, so)
+        else:
+            c["vera"] = v >= thr if op == ">=" else v < thr
+            calc.append(c)
+            if c["vera"]:
+                vere.append(c)
+        d["condizioni"].append(c)
+    d["n_vere"], d["n_calc"], d["metodo"] = len(vere), len(calc), "regola semplice (OR)"
+    d["metodo_perche"] = "staccato se almeno una condizione spuntata nella pagina Schermi è vera"
+    if vere:
+        d["catena"].append("regola semplice: vera " + ", ".join(f"{c['condizione']} (valore {_fmt(c['valore'], 3)})" for c in vere) + " → staccato")
+        return "staccato"
+    if calc:
+        d["catena"].append(f"regola semplice: nessuna delle {len(calc)} condizioni calcolate è vera → attaccato" +
+                           (f" ({len(regole) - len(calc)} non calcolate)" if len(calc) < len(regole) else ""))
+        return "attaccato"
+    d["catena"].append("regola semplice: nessuna condizione calcolabile → solo indicatori")
+    return "solo indicatori"
 
 
 def _decidi(u, so, ctx):
@@ -5529,6 +5967,8 @@ def _decidi(u, so, ctx):
         d["catena"].append("prova segnata taratura: entra nel riferimento della colonnina, nessun esito" +
                            (f"; Ī/I₀ delle tarature precedenti = {_fmt(r)}" if r is not None else ""))
         d["esito_termico"] = "taratura"
+    elif _sem_cfg(so)["attivo"]:
+        d["esito_termico"] = _sem_decidi(u, so, ctx, d)
     else:
         reg = (so.get("regole") or {}).get(u["seq"])
         if not reg:
@@ -5599,7 +6039,7 @@ def _decidi(u, so, ctx):
                 es = cA
             d["esito_termico"] = es
     d["esito"] = d["esito_termico"]
-    if d["livello0"]["scattato"]:
+    if d["livello0"]["scattato"] and (not _sem_cfg(so)["attivo"] or _sem_cfg(so)["livello0"]):
         d["esito"] = "staccato (diagnostica)"
         d["catena"].insert(0, f"livello 0 ({d['livello0'].get('data', '')}): {d['livello0']['testo']} → staccato (diagnostica); "
                               f"esito della prova termica: {d['esito_termico']}")
@@ -5614,7 +6054,7 @@ def prove_unite(force=False):
     """Tutte le prove (Prova, Campo, Profilo termico) con lo stesso formato e la stessa decisione."""
     so = sc_soglie()
     mt = lambda p: p.stat().st_mtime if p.exists() else 0
-    key = tuple(mt(p) for p in (F_SC_PROVE, F_PROF_SUMMARY, F_SC_SOGLIE, F_SC_DIAG, F_SC_META, SC_SEQ, F_FORZ, F_ESCL))
+    key = tuple(mt(p) for p in (F_SC_PROVE, F_PROF_SUMMARY, F_SC_SOGLIE, F_SC_DIAG, F_SC_META, SC_SEQ, F_FORZ, F_ESCL, F_FISSI))
     if not force and _UNI["key"] == key and _UNI["rows"] is not None:
         return _UNI["rows"]
     items = []
@@ -5659,7 +6099,7 @@ def prove_unite(force=False):
         if f:                                   # forzata: la validità vale anche per il metodo B (taratura)
             u["ev"] = dict(u["ev"], valida=True)
     # tarature valide per colonnina e sequenza (metodo B), diagnostica
-    ctx = {"tar": {}, "diag": _diag_storico()}
+    ctx = {"tar": {}, "diag": _diag_storico(), "storia": _sem_ctx_storia(items)}
     for u in items:
         if u["tipo"] == "taratura" and u["ev"].get("valida") and (u["ev"].get("ind") or {}).get("I") is not None:
             ctx["tar"].setdefault((u["cuid"], u["seq"]), []).append({"file": u["file"], "t": u["t"], "I": u["ev"]["ind"]["I"]})
@@ -5679,6 +6119,13 @@ def prove_unite(force=False):
                 if u["d"]["esito"] != "staccato (diagnostica)":
                     u["d"]["esito"] = "staccato"
             prev.append(u)
+    if not _sem_cfg(so)["retro"]:              # regole cambiate senza ricalcolare il passato: le prove già fatte tengono l'esito di allora
+        fx = load(F_FISSI, {})
+        for u in items:
+            f = fx.get(u["file"])
+            if f and isinstance(f.get("d"), dict):
+                u["d"] = {**f["d"], "fissata": f.get("data", "")}
+                u["d"]["catena"] = list(f["d"].get("catena") or []) + [f"esito fissato con le regole in vigore fino al {f.get('data', '')[:16].replace('T', ' ')} (le regole nuove valgono solo per le prove successive)"]
     rows = [_row_unita(u) for u in sorted(items, key=lambda x: x["t"])]
     _UNI.update(key=key, rows=rows, dec={u["file"]: u for u in items})
     return rows
@@ -5757,6 +6204,7 @@ def prova_perche(file):
 def prove_meta_edit(body):
     """Dati inseriti a mano per una prova di Prova o Campo (luogo, tipo, schermo, campagna, note)."""
     f = str(body.get("file") or "")
+    esiti_sblocca(f)
     prove = load(F_SC_PROVE, {})
     if not any(it.get("file") == f for it in prove.values()):
         raise KeyError("prova non trovata")
@@ -5784,6 +6232,7 @@ def prove_meta_edit(body):
 def prove_forza(body):
     """Forza valida (o annulla la forzatura di) una prova: decisione dell'operatore, con nota obbligatoria e traccia."""
     f = str(body.get("file") or "")
+    esiti_sblocca(f)
     prove_unite()
     u = (_UNI["dec"] or {}).get(f)
     if not u:
@@ -5808,6 +6257,7 @@ def prove_forza(body):
 def prove_escludi(body):
     """Esclude (o reinclude) una prova dalle analisi, con il motivo; resta salvato."""
     f = str(body.get("file") or "")
+    esiti_sblocca(f)
     with LOCK:
         d = load(F_ESCL, {})
         if body.get("escludi"):
@@ -6648,16 +7098,17 @@ def _mon_store_stato(sid, v):
 def sc_monitor(body):
     """Vista del monitor per le colonnine indicate (e per quelle con un'esecuzione attiva della pagina). aggiorna=True: legge adesso."""
     pg = body.get("pagina") or "lab"
+    pagine = ("lab", "mass") if pg == "lab" else (pg,)        # 1.34: Prove (lab) mostra anche le esecuzioni lanciate da Campo
     ids = list(dict.fromkeys(body.get("station_ids") or []))
     att = load(F_SC_ATTIVE, {})
     for sid, eid in att.items():
         ex = ex_load(eid)
-        if ex and ex.get("pagina") == pg and sid not in ids:
+        if ex and ex.get("pagina") in pagine and sid not in ids:
             ids.append(sid)
     ult = load(F_SC_ULTIME, {})
     for sid, eid in ult.items():                     # ultime esecuzioni (anche chiuse) degli ultimi 3 giorni: restano in panoramica
         ex = ex_load(eid)
-        if ex and ex.get("pagina") == pg and sid not in ids and time.time() - (ex.get("creata") or 0) < 3 * 86400:
+        if ex and ex.get("pagina") in pagine and sid not in ids and time.time() - (ex.get("creata") or 0) < 3 * 86400:
             ids.append(sid)
     known = {s["id"] for s in stations()}
     ids = [i for i in ids if i in known][:200]
@@ -6823,7 +7274,7 @@ def sc_lab_export():
     return buf.getvalue()
 
 
-SCRIPT_MIN = "2.9.0"
+SCRIPT_MIN = "2.10.1"
 
 
 def _camp_candidates():
@@ -6893,6 +7344,10 @@ def route(method, path, q, body):
             return {"campaigns": campaigns()}
         if path == "/api/prove/legenda":
             return esiti_legenda()
+        if path == "/api/schermi":
+            return schermi_view()
+        if path == "/api/sc/giornate":
+            return {"giornate": sc_giornate()}
         if path == "/api/prove/perche":
             return prova_perche(q.get("file", [""])[0])
         if path == "/api/profile/series":
@@ -6996,6 +7451,8 @@ def route(method, path, q, body):
             return profile_import(body)
         if path == "/api/profile/edit":
             return prove_luogo_edit(body)
+        if path == "/api/schermi/regola":
+            return schermi_save(body)
         if path == "/api/prove/forza":
             return prove_forza(body)
         if path == "/api/prove/escludi":
@@ -7135,6 +7592,179 @@ def route(method, path, q, body):
     raise KeyError(f"percorso sconosciuto: {method} {path}")
 
 
+# ---------------------------------------------------------------- report da stampare e condividere (1.38)
+# Schermi: una riga per seriale, una colonna per parametro («nc» = non calcolabile), esito in fondo.
+# PS4GAUX: una riga per colonnina dall'ultimo test (letto dalle esecuzioni salvate). Unico: le due cose insieme.
+
+def _cn(v, n=3):
+    if v is None:
+        return "nc"
+    try:
+        return (f"{v:.{n}f}".rstrip("0").rstrip(".") if abs(v) < 1000 else f"{v:.0f}").replace(".", ",")
+    except (TypeError, ValueError):
+        return str(v)
+
+
+def _sem_ctx_full(items):
+    ctx = {"tar": {}, "storia": _sem_ctx_storia(items)}
+    for u in items:
+        if u["tipo"] == "taratura" and u["ev"].get("valida") and (u["ev"].get("ind") or {}).get("I") is not None:
+            ctx["tar"].setdefault((u["cuid"], u["seq"]), []).append({"file": u["file"], "t": u["t"], "I": u["ev"]["ind"]["I"]})
+    return ctx
+
+
+def _regola_txt(so, seq):
+    rs = [r for r in (_sem_cfg(so)["seq"].get(seq) or []) if r.get("on")]
+    t = " oppure ".join(f"{SEM_BREVE.get(r['ind'], r['ind'])} {'≥' if r['verso'] == '>=' else '<'} {_fz(float(r['soglia']))}" for r in rs)
+    if rs and _sem_cfg(so)["livello0"]:
+        t += " oppure livello 0"
+    return t or "nessun parametro scelto"
+
+
+def report_schermi():
+    so = sc_soglie()
+    prove_unite()
+    items = sorted((_UNI["dec"] or {}).values(), key=lambda u: u["t"])
+    ctx = _sem_ctx_full(items)
+    nomi = {k: (n, un) for k, n, un, *_ in SEM_IND}
+    head = ["Seriale (CUID)", "Colonnina", "Data prova", "Sequenza", "Validità"] + \
+           [f"{SEM_BREVE.get(k, k)}{' (' + nomi[k][1] + ')' if nomi[k][1] else ''}{' [relativo]' if k in SEM_REL else ''}" for k in SEM_KEYS] + \
+           ["Regola applicata", "Condizioni vere", "Esito schermo"]
+    by = {}
+    for u in items:
+        if not u["test"]:
+            by.setdefault(u["cuid"] or "?", []).append(u)
+    rows = {}
+    for cu, us in by.items():
+        dec = [u for u in us if u["d"]["esito"].startswith("staccato") or u["d"]["esito"] == "attaccato"]
+        val = [u for u in us if not [x for x in u["d"]["validita"] if x["ok"] is False] and u.get("stato_script", "") == ""]
+        u = (dec or val or us)[-1]
+        mot = [f"{x['nome']}" for x in u["d"]["validita"] if x["ok"] is False]
+        es = u["d"]["esito"]
+        rows[cu] = [cu, u["colonnina"], datetime.fromtimestamp(u["t"]).strftime("%d/%m/%Y %H:%M") if u["t"] else "", u["seq"] or "",
+                    ("non valida: " + ", ".join(mot)) if mot else (u.get("stato_script") or "valida")] + \
+                   [_cn(_sem_val(k, u, ctx, so)) for k in SEM_KEYS] + \
+                   [_regola_txt(so, u["seq"]), "; ".join(c["condizione"] for c in u["d"]["condizioni"] if c.get("vera")) or "",
+                    "staccato" if es.startswith("staccato") else "attaccato" if es == "attaccato" else f"nc ({es})"]
+    return head, rows
+
+
+def testaux_ultimi():
+    """Ultimo test PS4GAUX di ogni colonnina, ricostruito dalle esecuzioni salvate di PoleDesk."""
+    runs = []
+    for f in DIST_RUNS.glob("*.json"):
+        r = DISTRUNS.get(f.stem) or load(f, {})
+        if "testaux" in (r.get("kind") or ""):
+            runs.append(r)
+    runs += [r for k, r in DISTRUNS.items() if "testaux" in (r.get("kind") or "") and not (DIST_RUNS / f"{k}.json").exists()]
+    out = {}
+    for r in sorted(runs, key=lambda x: x.get("started") or 0):
+        for sid, st in (r.get("stations") or {}).items():
+            L = [re.sub(r"^\S+\s+", "", x).strip() for x in st.get("log") or []]
+            fin = next((x for x in L if x.startswith("TESTAUX;")), None)
+            if not fin:
+                continue
+            ini = next((x.split(";") for x in L if x.startswith("TESTAUX_INIZIO;")), [])
+            f = fin.split(";")
+            res = {"colonnina": st.get("name", ""), "cuid": f[1] if len(f) > 1 else "", "esito": f[2] if len(f) > 2 else "",
+                   "motivi": (f[3] if len(f) > 3 else "").replace("_", " "), "data": ini[2] if len(ini) > 2 else "",
+                   "tipo": "completo" if len(ini) > 3 and "completo" in ini[3] else "rapido", "param": {}, "fasi": {}, "ripristino": "", "note": []}
+            for x in L:
+                p = x.split(";")
+                if p[0] == "TESTAUX_P" and len(p) >= 12:
+                    es, last, det = p[4], p[10], p[11]
+                    res["param"][p[1]] = "nc (non trovato)" if es == "ASSENTE" else f"{es} {last}".strip() + (f" – {det}" if det and es == "KO" else "")
+                elif p[0] == "TESTAUX_F" and len(p) >= 9:
+                    res["fasi"][p[1]] = f"ΔAUX {p[4] or 'nc'} °C; letto acceso " + (f"{p[6]}/{p[5]}" if p[1] == "riscaldatore" else f"{p[8]}/{p[7]}")
+                elif p[0] == "TESTAUX_G" and len(p) >= 6:
+                    res["fermi"] = ("nc" if p[2] == "ASSENTE" else p[2]) + (f": {p[5]}" if p[2] != "OK" else "")
+                elif p[0] == "TESTAUX_RIPRISTINO":
+                    res["ripristino"] = p[1] if len(p) > 1 else ""
+                elif p[0] == "TESTAUX_C":
+                    res["note"].append(": ".join(p[1:]))
+            if res["fasi"]:
+                res["tipo"] = "completo"
+            out[res["cuid"] or res["colonnina"]] = res
+    return out
+
+
+def report_ps4():
+    T = testaux_ultimi()
+    pn = []
+    for t in T.values():
+        for k in t["param"]:
+            if k not in pn:
+                pn.append(k)
+    head = ["Seriale (CUID)", "Colonnina", "Data test", "Tipo"] + pn + ["Dati fermi", "Ventola", "Riscaldatore", "Ripristino", "Note", "Esito PS4GAUX", "Motivi"]
+    rows = {}
+    for k, t in T.items():
+        rows[k] = [t["cuid"], t["colonnina"], t["data"], t["tipo"]] + [t["param"].get(n, "nc (non controllato)") for n in pn] + [t.get("fermi", "nc (non controllato)")] + \
+                  [t["fasi"].get("ventola", "nc" if t["tipo"] == "completo" else "—"), t["fasi"].get("riscaldatore", "nc" if t["tipo"] == "completo" else "—"),
+                   t["ripristino"] or ("—" if t["tipo"] == "rapido" else "nc"), "; ".join(t["note"]), t["esito"] or "nc", t["motivi"]]
+    return head, rows
+
+
+def report_unico():
+    hs, rs = report_schermi()
+    hp, rp = report_ps4()
+    head = hs + ["Data test PS4GAUX", "Tipo test", "Esito PS4GAUX", "Motivi PS4GAUX"]
+    rows = {}
+    for k in list(rs) + [k for k in rp if k not in rs]:
+        a = rs.get(k) or ([k, (rp.get(k) or [""] * 2)[1]] + [""] * (len(hs) - 3) + ["nc (nessuna prova)"])
+        b = rp.get(k)
+        rows[k] = a + ([b[2], b[3], b[-2], b[-1]] if b else ["", "", "nc (nessun test)", ""])
+    return head, rows
+
+
+def report_dati(tipo):
+    if tipo == "schermi":
+        h, r = report_schermi()
+        return "Report schermi (attaccato / staccato)", h, r
+    if tipo == "ps4gaux":
+        h, r = report_ps4()
+        return "Report PS4GAUX", h, r
+    if tipo == "unico":
+        h, r = report_unico()
+        return "Report unico: schermi e PS4GAUX", h, r
+    raise ValueError("tipo di report sconosciuto")
+
+
+def report_csv(tipo):
+    titolo, h, r = report_dati(tipo)
+    buf = io.StringIO()
+    w = csv.writer(buf, delimiter=";", lineterminator="\r\n")
+    w.writerow(h)
+    for k in sorted(r):
+        w.writerow(r[k])
+    return buf.getvalue()
+
+
+def report_html(tipo):
+    import html as H
+    titolo, h, r = report_dati(tipo)
+    if "Regola applicata" in h:                 # nella pagina la regola è scritta una volta in alto
+        i = h.index("Regola applicata")
+        h = h[:i] + h[i + 1:]
+        r = {k: v[:i] + v[i + 1:] for k, v in r.items()}
+    so = sc_soglie()
+    regole = "".join(f"<li><b>{H.escape(sq)}</b>: staccato se {H.escape(_regola_txt(so, sq))}</li>" for sq in sorted(_sem_cfg(so)["seq"]))
+    col = lambda v: ' class="ko"' if v in ("staccato", "KO") or str(v).startswith("KO") else ' class="ok"' if v in ("attaccato", "OK") or str(v).startswith("OK") else ' class="nc"' if str(v).startswith("nc") else ""
+    righe = "".join("<tr>" + "".join(f"<td{col(v)}>{H.escape(str(v))}</td>" for v in r[k]) + "</tr>" for k in sorted(r))
+    nst = sum(1 for v in r.values() if "staccato" in v); nko = sum(1 for v in r.values() if "KO" in v)
+    tot = f"{len(r)} colonnine" + (f" · {nst} staccate" if tipo != "ps4gaux" else "") + (f" · {nko} PS4GAUX KO" if tipo != "schermi" else "")
+    return f"""<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><title>{H.escape(titolo)}</title><style>
+body{{font:13px system-ui,Segoe UI,Arial,sans-serif;margin:18px;color:#1d2433}}h1{{font-size:18px;margin:0 0 4px}}.m{{color:#5c6b7a;margin-bottom:10px}}
+table{{border-collapse:collapse;width:100%;font-size:11.5px}}th,td{{border:1px solid #d5dbe3;padding:4px 6px;text-align:left;vertical-align:top}}
+th{{background:#f1f4f8;position:sticky;top:0}}td.ko{{background:#fde8e7;color:#a3221b;font-weight:600}}td.ok{{color:#17844a}}td.nc{{color:#8a96a3}}
+.bar{{margin:10px 0}}button{{font:13px system-ui;padding:6px 12px;cursor:pointer}}ul{{margin:4px 0 10px 18px;padding:0}}
+@media print{{.bar{{display:none}}body{{margin:6mm}}@page{{size:A4 landscape;margin:6mm}}th{{position:static}}}}</style></head><body>
+<h1>{H.escape(titolo)}</h1><div class="m">PoleDesk {VERSION} · {datetime.now():%d/%m/%Y %H:%M} · {tot}</div>
+{'<div class="m">Regola (basta una condizione vera):<ul>' + regole + '</ul></div>' if tipo != 'ps4gaux' else ''}
+<div class="m">nc = non calcolabile (dato mancante, prova non valida o storico insufficiente). [relativo] = rispetto alla colonnina stessa.</div>
+<div class="bar"><button onclick="print()">Stampa / salva PDF</button> <a href="/api/report?tipo={tipo}&formato=csv">Scarica CSV</a></div>
+<table><thead><tr>{"".join(f"<th>{H.escape(x)}</th>" for x in h)}</tr></thead><tbody>{righe or f'<tr><td colspan="{len(h)}">Nessun dato</td></tr>'}</tbody></table></body></html>"""
+
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
@@ -7196,6 +7826,16 @@ class Handler(BaseHTTPRequestHandler):
             text, name = web_export()
             return self._send(200, text.encode("utf-8-sig"), "text/csv; charset=utf-8",
                               {"Content-Disposition": f"attachment; filename={name}"})
+        if method == "GET" and u.path == "/api/report":
+            qd = parse_qs(u.query)
+            tipo, fmt = qd.get("tipo", ["schermi"])[0], qd.get("formato", ["html"])[0]
+            try:
+                if fmt == "csv":
+                    return self._send(200, report_csv(tipo).encode("utf-8-sig"), "text/csv; charset=utf-8",
+                                      {"Content-Disposition": f"attachment; filename=report_{tipo}_{datetime.now():%Y%m%d_%H%M}.csv"})
+                return self._send(200, report_html(tipo).encode("utf-8"), "text/html; charset=utf-8")
+            except ValueError as e:
+                return self._send(400, {"error": str(e)})
         if method == "GET" and u.path == "/api/stations/export":
             return self._send(200, export_csv().encode("utf-8-sig"), "text/csv; charset=utf-8",
                               {"Content-Disposition": "attachment; filename=colonnine.csv"})
@@ -7208,6 +7848,8 @@ class Handler(BaseHTTPRequestHandler):
         except KeyError as e:
             self._send(404, {"error": str(e).strip("'\"")})
         except Exception as e:
+            if not isinstance(e, (ValueError, PermissionError, FileNotFoundError, ConnectionError, TimeoutError)):
+                crash_log(f"richiesta {method} {self.path[:120]}", e)
             self._send(400, {"error": str(e)})
 
     def do_GET(self):
@@ -7228,7 +7870,102 @@ def reaper():
             POOL.reap()
 
 
+_CRASH = {"f": None}
+
+
+def crash_log(titolo, exc=None):
+    """Scrive in data/crash.log (aperto all'avvio) un errore con il traceback completo."""
+    import traceback
+    f = _CRASH["f"]
+    if f is None:
+        return
+    try:
+        f.write(f"\n--- {datetime.now():%Y-%m-%d %H:%M:%S} · {titolo}\n")
+        f.write("".join(traceback.format_exception(type(exc), exc, exc.__traceback__)) if exc is not None else "")
+        f.flush()
+    except Exception:
+        pass
+
+
+def _crash_setup():
+    import faulthandler
+    try:
+        DATA.mkdir(parents=True, exist_ok=True)
+        p = DATA / "crash.log"
+        if p.exists() and p.stat().st_size > 2_000_000:
+            p.replace(DATA / "crash_precedente.log")
+        f = open(p, "a", encoding="utf-8", errors="replace")
+        f.write(f"\n=== avvio {APP_NAME} {VERSION} · {datetime.now():%Y-%m-%d %H:%M:%S} · Python {sys.version.split()[0]} · {sys.platform}\n")
+        f.flush()
+        _CRASH["f"] = f
+        faulthandler.enable(file=f, all_threads=True)       # crash del processo (anche senza traceback Python)
+        sys.excepthook = lambda t, v, tb: (crash_log("errore non gestito", v.with_traceback(tb)), sys.__excepthook__(t, v, tb))
+        threading.excepthook = lambda a: crash_log(f"errore nel thread {a.thread.name if a.thread else '?'}", a.exc_value)
+    except Exception as e:
+        print(f"Impossibile aprire crash.log: {e}")
+        return
+    import atexit
+    atexit.register(lambda: _crash_line("uscita del processo (chiusura normale di Python)"))
+    if sys.platform == "win32":
+        try:                                   # finestra chiusa, disconnessione, spegnimento: Windows lo segnala prima di chiudere
+            import ctypes
+            from ctypes import wintypes
+            nomi = {0: "Ctrl+C", 1: "Ctrl+Break", 2: "finestra chiusa", 5: "disconnessione dell'utente", 6: "spegnimento del PC"}
+            HR = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.DWORD)
+
+            def _ctrl(ev):
+                _crash_line(f"Windows chiude PoleDesk: {nomi.get(ev, ev)}")
+                return False
+            _CRASH["ctrl"] = HR(_ctrl)
+            ctypes.windll.kernel32.SetConsoleCtrlHandler(_CRASH["ctrl"], True)
+        except Exception as e:
+            _crash_line(f"gestore di chiusura della finestra non disponibile: {e}")
+    threading.Thread(target=_battito, daemon=True, name="battito").start()
+
+
+def _crash_line(testo):
+    f = _CRASH["f"]
+    if f is not None:
+        try:
+            f.write(f"{datetime.now():%Y-%m-%d %H:%M:%S} · {testo}\n")
+            f.flush()
+        except Exception:
+            pass
+
+
+def _memoria_mb():
+    try:
+        if sys.platform == "win32":
+            import ctypes
+            from ctypes import wintypes
+
+            class PMC(ctypes.Structure):
+                _fields_ = [("cb", wintypes.DWORD), ("PageFaultCount", wintypes.DWORD), ("PeakWorkingSetSize", ctypes.c_size_t),
+                            ("WorkingSetSize", ctypes.c_size_t), ("QuotaPeakPagedPoolUsage", ctypes.c_size_t), ("QuotaPagedPoolUsage", ctypes.c_size_t),
+                            ("QuotaPeakNonPagedPoolUsage", ctypes.c_size_t), ("QuotaNonPagedPoolUsage", ctypes.c_size_t),
+                            ("PagefileUsage", ctypes.c_size_t), ("PeakPagefileUsage", ctypes.c_size_t)]
+            pmc = PMC()
+            pmc.cb = ctypes.sizeof(PMC)
+            k = ctypes.windll.kernel32.GetCurrentProcess()
+            ctypes.windll.psapi.GetProcessMemoryInfo(k, ctypes.byref(pmc), pmc.cb)
+            return pmc.WorkingSetSize / 1e6
+        import resource
+        return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1e3
+    except Exception:
+        return None
+
+
+def _battito():
+    """Ogni 5 minuti una riga in crash.log: se PoleDesk sparisce senza errori, l'ultima riga dice quando e con quanta memoria."""
+    while True:
+        time.sleep(300)
+        m = _memoria_mb()
+        _crash_line(f"attivo · memoria {m:.0f} MB · thread {threading.active_count()} · connessioni SSH {POOL.count()}" if m is not None
+                    else f"attivo · thread {threading.active_count()} · connessioni SSH {POOL.count()}")
+
+
 def main():
+    _crash_setup()
     port = int(settings()["port"])
     srv = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     threading.Thread(target=reaper, daemon=True).start()
@@ -7248,6 +7985,12 @@ def main():
         srv.serve_forever()
     except KeyboardInterrupt:
         pass
+    except BaseException as e:
+        crash_log("PoleDesk si è fermato", e)
+        print(f"\nPoleDesk si è fermato: {e}\nDettagli in {DATA / 'crash.log'}")
+        if FROZEN:
+            input("Premi Invio per chiudere questa finestra...")
+        raise
     finally:
         mon_stop()
         web_stop()

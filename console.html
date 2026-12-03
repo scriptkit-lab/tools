@@ -48,6 +48,10 @@ main{display:flex;flex-direction:column;min-width:0;min-height:0}
 nav.tabs{display:flex;gap:4px;padding:8px 18px;background:var(--surface);border-bottom:1px solid var(--line);overflow-x:auto}
 nav.tabs button{border:0;background:none;padding:8px 14px;font:500 14px var(--ui);color:var(--muted);border-radius:8px;cursor:pointer;white-space:nowrap;transition:background .15s,color .15s}
 nav.tabs button:hover{background:var(--sunk);color:var(--ink)}
+nav.tabs .navadv{align-self:center;padding:8px 12px;font:500 13px var(--ui);color:var(--muted);text-decoration:none;border-left:1px solid var(--line);margin-left:6px;white-space:nowrap}
+nav.tabs .navadv:hover{color:var(--ink)}
+nav.tabs .navadvbox{display:contents}nav.tabs .navadvbox[hidden]{display:none}
+nav.tabs button.adv{font-style:italic}
 nav.tabs button[aria-selected=true]{color:var(--accent-ink);background:var(--accent);box-shadow:0 2px 8px color-mix(in srgb,var(--accent) 35%,transparent)}
 nav.tabs .new{font:600 10px var(--ui);background:var(--accent-2);color:#fff;border-radius:6px;padding:1px 5px;margin-left:6px;vertical-align:2px}
 section.panel{display:none;padding:18px;overflow:auto;flex:1;gap:14px;flex-direction:column}
@@ -152,6 +156,12 @@ dialog#dOv{width:min(560px,94vw);padding:16px 18px}dialog#dOvFull{width:min(1200
 table.monst td{vertical-align:top;font-size:12.5px}table.monst td.c{font:11.5px var(--mono)}table.monst tr.l0 td{font-weight:600;background:var(--sunk)}table.monst tr.l1 td{font-weight:600}
 table.monst tr.cur td{outline:1px solid var(--accent)}table.monst .pv{color:var(--muted);font-style:italic}
 .b-STACCATO{color:var(--err)}.b-ATTACCATO{color:var(--ok)}.b-INCERTO{color:var(--warn)}.b-DA{color:var(--muted)}
+.schd{display:inline-block;width:11px;height:11px;border-radius:50%;margin:0 2px;vertical-align:middle;cursor:pointer;border:1px solid transparent}
+.schd.s-k{background:var(--err)}.schd.s-a{background:var(--ok)}.schd.s-n{background:transparent;border-color:var(--muted)}.schd.s-t{background:var(--accent)}.schd.s-i{background:var(--muted)}
+.schd.last{outline:2px solid var(--ink);outline-offset:1px}
+.schrule{padding:10px 12px;border-radius:8px;background:var(--sunk)}
+tr.schko td{background:color-mix(in srgb,var(--err) 7%,transparent)}
+tr.schgrp td{background:var(--sunk);padding-top:10px;white-space:normal}
 .b-staccato{color:var(--err);font-weight:700}.b-sospetto{color:var(--warn);font-weight:700}.b-attaccato{color:var(--ok)}.b-incerto{color:var(--warn)}.b-non{color:var(--muted)}.b-taratura{color:var(--accent)}.b-interrotta{color:var(--muted)}.b-solo{color:var(--muted)}
 .leg{display:grid;gap:6px;font-size:13px}.leg>div{display:grid;grid-template-columns:170px 1fr;gap:10px;align-items:start}.leg .hint{font-size:12px}
 dialog#dPerche{width:min(980px,96vw);max-height:92vh;overflow:auto;padding:18px 20px}.pq h4{margin:14px 0 6px;font:600 13.5px var(--ui)}.pq table{width:100%}.pq td,.pq th{font-size:12.5px;padding:4px 8px;text-align:left;border-bottom:1px solid var(--line)}
@@ -359,31 +369,48 @@ a.btn{text-decoration:none;color:inherit}
   </aside>
   <main>
     <nav class="tabs" role="tablist">
-      <button role="tab" data-t="lab" aria-selected="true">Prova</button>
-      <button role="tab" data-t="mass">Campo</button>
+      <button role="tab" data-t="lab" aria-selected="true">Prove</button>
+      <button role="tab" data-t="sch">Schermi</button>
       <button role="tab" data-t="cmd">Comandi</button>
-      <button role="tab" data-t="aux">Console AUX</button>
-      <button role="tab" data-t="prof">Profilo termico</button>
       <button role="tab" data-t="pg">Grafici prove</button>
       <button role="tab" data-t="an">Analisi</button>
       <button role="tab" data-t="co">Conclusioni</button>
-      <button role="tab" data-t="dist">Distribuzione</button>
-      <button role="tab" data-t="seq">Sequenze</button>
-      <button role="tab" data-t="files">File</button>
-      <button role="tab" data-t="log">Log</button>
-      <button role="tab" data-t="proc">Procedure</button>
       <button role="tab" data-t="mon">Monitor</button>
-      <button role="tab" data-t="audit">Registro</button>
+      <a href="#" id="navAdv" class="navadv" title="Strumenti tecnici: prove guidate dal PC, comandi AUX, pacchetti, file e log della colonnina">Avanzate ▸</a>
+      <span id="navAdvBox" class="navadvbox" hidden>
+        <button role="tab" data-t="prof" class="adv">Profilo termico</button>
+        <button role="tab" data-t="seq" class="adv">Sequenze di comandi AUX</button>
+        <button role="tab" data-t="dist" class="adv">Distribuzione</button>
+        <button role="tab" data-t="aux" class="adv" title="Legge in diretta le variabili della pagina web della colonnina, le mette in grafico e invia comandi alla scheda AUX">Pagina web in diretta e comandi AUX</button>
+        <button role="tab" data-t="files" class="adv" title="Sfoglia, leggi e modifica i file sulla colonnina">File sulla colonnina</button>
+        <button role="tab" data-t="proc" class="adv" title="Collaudo passo per passo con una persona davanti alla colonnina: il PC invia un comando e chiede «OK/KO» (es. ventola e riscaldatore)">Collaudi guidati</button>
+        <button role="tab" data-t="log" class="adv" title="Legge i log di sistema della colonnina (/var/log/messages…)">Log di sistema della colonnina</button>
+      </span>
+      <button role="tab" data-t="audit" style="margin-left:auto" title="Registro di PoleDesk: ogni comando inviato e ogni modifica fatta, con data, colonnina ed esito (data/audit.log)">Log</button>
     </nav>
 
     <section class="panel on" id="p-lab">
-      <div class="card"><h3>Prova<span class="grow"></span><span class="hint" id="lbScript"></span></h3><div class="b" style="display:grid;gap:12px">
+      <div class="card"><h3>Prove<span class="grow"></span><span class="hint" id="lbScript"></span></h3><div class="b" style="display:grid;gap:12px">
+        <div class="row" style="gap:14px;flex-wrap:wrap"><b>Colonnine:</b>
+          <label class="row" style="gap:6px"><input type="radio" name="lbSrc" value="sx"> selezionate nella colonna a sinistra</label>
+          <label class="row" style="gap:6px"><input type="radio" name="lbSrc" value="lista"> righe spuntate della lista seriali (anagrafica CSV)</label></div>
         <div class="hint" id="lbSel"></div>
         <div id="lbPlan"></div>
-        <div class="row"><button class="btn primary run" id="lbProg">Avvia</button><button class="btn" id="lbStato">Stato</button><button class="btn" id="lbVer" title="Dopo le prove: nessun processo appeso, nessun file di stato rimasto, TempContEn = 1">Verifica</button>
+        <div class="row"><button class="btn" id="lbTa" title="Controlla che la scheda PS4GAUX risponda: legge i parametri scelti della pagina web e, nel test completo, prova ventola e riscaldatore">Test PS4GAUX</button><button class="btn" id="lbDiag" title="Solo informativa, nessun comando (2 min): ping allo schermo, AUX FAULT, dati AUX fermi. Non esclude nessuna colonnina dalla prova termica.">Diagnostica</button><button class="btn primary run" id="lbProg">Avvia</button><button class="btn" id="lbStato">Stato</button><button class="btn" id="lbVer" title="Dopo le prove: nessun processo appeso, nessun file di stato rimasto, TempContEn = 1">Verifica</button>
           <button class="btn danger" id="lbPulisci">Ferma</button><button class="btn" id="lbCont" title="Avvia solo l'acquisizione continua, senza prove">Solo acquisizione</button><span class="grow"></span><button class="btn primary run" id="lbRacc">Raccogli e valuta</button></div>
         <div class="hint" id="lbHint"></div><div id="lbTimes"></div>
       </div></div>
+      <div id="lbLista" hidden style="display:grid;gap:14px">
+      <div class="card"><h3>Lista seriali · aggiungi<span class="grow"></span><span class="hint" id="msScript" hidden></span></h3><div class="b" style="display:grid;gap:8px">
+        <textarea id="msTxt" rows="3" spellcheck="false" placeholder="Incolla i seriali (uno per riga o separati da spazi) oppure righe con intestazione: seriale;indirizzo;latitudine;longitudine"></textarea>
+        <div class="row"><button class="btn primary" id="msAdd">Aggiungi alla lista</button><button class="btn" id="msFromFleet">Aggiungi le selezionate a sinistra</button>
+          <label class="btn">Importa anagrafica (CSV)<input type="file" id="msFile" accept=".csv,.txt" hidden></label><button class="btn" id="msRepl">Sostituisci la lista</button><span class="grow"></span><span class="hint" id="msCount"></span></div>
+      </div></div>
+      <div class="card"><h3>Lista seriali<span class="grow"></span><span id="msCnt" class="hint"></span><button class="btn" id="msExp">Esporta CSV</button><button class="btn" id="msCopy">Copia seriali staccati</button></h3><div class="b" style="display:grid;gap:10px">
+        <div style="overflow:auto;max-height:640px"><table class="dsst antab"><thead><tr><th><input type="checkbox" id="msAll" title="tutte"></th><th>Seriale</th><th>Luogo</th><th>Colonnina</th><th>Stato</th><th>Diagnostica</th><th>Esito</th><th>Conf.</th><th>Motivi</th><th class="num">Ī</th><th class="num">Ī/A</th><th class="num">τ s</th><th class="num">R</th><th class="num">Rimb. %</th><th class="num">In</th><th class="num">Q</th><th class="num">Text</th><th>Dati</th><th>Stato verificato</th></tr></thead><tbody id="msBody"></tbody></table></div>
+        <div class="hint">Le prove partono sulle righe spuntate collegate a una colonnina (colonna «Colonnina»). Esito: quello dell'ultima notte; il dettaglio per seriale è nella pagina Schermi.</div>
+      </div></div>
+      </div>
       <div class="card"><h3>Colonnine<span class="grow"></span>
           <label class="row" style="gap:6px;font:400 13px var(--body)" title="PoleDesk legge le colonnine da solo via SSH (solo lettura: nessun comando alla scheda AUX, TempContEn mai letto né scritto)"><input type="checkbox" id="lbMonOn"> aggiornamento automatico ogni</label><input id="lbMonS" type="number" min="10" max="3600" style="width:70px"><span class="hint">s</span>
           <button class="btn" id="lbMonNow">Aggiorna ora</button></h3>
@@ -391,11 +418,13 @@ a.btn{text-decoration:none;color:inherit}
           <div style="overflow:auto"><table class="ov"><thead><tr><th></th><th>Colonnina</th><th>Stato</th><th>Avvii</th><th>Adesso</th><th>Problemi</th><th>Letto</th></tr></thead><tbody id="lbOv"></tbody></table></div>
           <div class="hint">Clic su una riga: stato e problemi. Doppio clic: tutti i dettagli (step, comandi, log). Il pallino piccolo a sinistra si accende a ogni lettura riuscita.</div>
           <div id="lbMon" hidden></div></div></div>
+      <div class="card" id="lbTaCard" hidden><h3>Test PS4GAUX<span class="hint" id="lbTaWhen" style="margin-left:8px"></span><span class="grow"></span><button class="btn" data-rep="ps4gaux">Report PS4GAUX</button><button class="btn" id="lbTaHide">Chiudi</button></h3><div class="b" id="lbTaBody" style="display:grid;gap:10px"></div></div>
       <details class="card" id="lbRunCard" hidden><summary style="padding:11px 14px;cursor:pointer;font:600 13.5px var(--ui)">Ultimo comando inviato: <span id="lbRunTitle"></span></summary>
         <div style="overflow:auto"><table class="dsst"><thead><tr><th>Colonnina</th><th>Comandi di PoleDesk</th><th>Stato della prova</th><th>Errore</th></tr></thead><tbody id="lbRunBody"></tbody></table></div></details>
-      <div class="card"><h3>Risultati<span class="grow"></span><select id="lbFSeq" style="width:auto"></select>
-          <label class="row" style="gap:6px;font:400 13px var(--body)"><input type="checkbox" id="lbFTest"> anche tempi ridotti</label></h3>
-        <div class="b" style="overflow:auto;max-height:520px"><div id="lbContFiles" class="hint" style="margin-bottom:8px"></div><table class="dsst antab"><thead><tr><th>Notte</th><th>Inizio</th><th>Colonnina</th><th>Sequenza</th><th>Esito</th><th class="num">Ī</th><th class="num">Ī/A</th><th class="num">τ s</th><th class="num">R</th><th class="num">Rimb. %</th><th class="num">In</th><th class="num">Q</th><th class="num">Text</th><th class="num">C</th><th class="num">Deriva 1/2</th><th>Motivi</th><th>Dati</th></tr></thead><tbody id="lbProve"></tbody></table></div></div>
+      <details class="card" id="lbResCard"><summary style="padding:11px 14px;cursor:pointer;font:600 14px var(--ui)">Risultati <span class="hint">(tabella delle prove raccolte; lo stato di ogni seriale è nella pagina Schermi)</span></summary>
+        <div class="row" style="padding:0 14px;gap:10px"><select id="lbFSeq" style="width:auto"></select>
+          <label class="row" style="gap:6px;font:400 13px var(--body)"><input type="checkbox" id="lbFTest"> anche tempi ridotti</label></div>
+        <div class="b" style="overflow:auto;max-height:520px"><div id="lbContFiles" class="hint" style="margin-bottom:8px"></div><table class="dsst antab"><thead><tr><th>Notte</th><th>Inizio</th><th>Colonnina</th><th>Sequenza</th><th>Esito</th><th class="num">Ī</th><th class="num">Ī/A</th><th class="num">τ s</th><th class="num">R</th><th class="num">Rimb. %</th><th class="num">In</th><th class="num">Q</th><th class="num">Text</th><th class="num">C</th><th class="num">Deriva 1/2</th><th>Motivi</th><th>Dati</th></tr></thead><tbody id="lbProve"></tbody></table></div></details>
       <details class="card"><summary style="padding:11px 14px;cursor:pointer;font:600 14px var(--ui)">Avanzate</summary><div class="b" style="display:grid;gap:14px">
         <div id="lbPart"></div>
         <div class="row"><label class="row" style="gap:6px"><input type="checkbox" id="lbRid"> tempi ridotti (prova di funzionamento, dati in collaudo/), tempi ×</label><input id="lbScala" style="width:70px">
@@ -411,19 +440,25 @@ a.btn{text-decoration:none;color:inherit}
             <div class="hint">Ruoli: <b>rif</b> tutto spento (primo passo, misura la deriva) · <b>carica</b> scaldiglia · <b>misura</b> ventola dopo una carica · <b>recupero</b> tutto spento · <b>ventola</b> ventola senza carica.</div>
             <div class="row"><button class="btn primary" id="sqeSave">Salva</button><span class="grow"></span><button class="btn danger" id="sqeDel">Elimina</button></div>
           </div></div>
-          <div class="card"><h3>Soglie e validità<span class="grow"></span><button class="btn primary" id="soSave">Salva</button></h3><div class="b" style="display:grid;gap:10px">
-            <div class="hint">Valgono per Prova e Campo. File <code id="soFile"></code>. Dopo una modifica: «Rivaluta».</div>
+          <div class="card"><h3>Validità delle prove e diagnostica<span class="grow"></span><button class="btn primary" id="soSave">Salva</button></h3><div class="b" style="display:grid;gap:10px">
+            <div class="hint">Valgono per tutte le prove. File <code id="soFile"></code>. Dopo una modifica: «Salva», poi «Rivaluta con le soglie attuali».</div>
+            <div class="schrule" id="soSemNote">Le soglie che decidono <b>attaccato / staccato</b> si impostano nella pagina <a href="#" id="soGoSch">Schermi</a> (basta un parametro oltre soglia). Qui si decide solo <b>quando una prova è valida</b>, quante tarature servono e la diagnostica.</div>
+            <div class="hint" id="soRetro"></div>
+            <div class="row"><label class="f" title="Tarature valide della stessa colonnina e sequenza necessarie per calcolare Ī/I₀ (pagina Schermi)">tarature minime per Ī/I₀<input id="soBn" type="number" min="1" style="width:60px"></label></div>
+            <div id="soOld" style="display:grid;gap:10px;border:1px dashed var(--line);border-radius:8px;padding:8px 10px">
+            <div class="hint"><b>Motore dettagliato</b> (usato solo se in Schermi è tolto «usa questa regola come esito ufficiale»)</div>
             <div class="row"><label class="f">Regola per la sequenza<select id="soSeq" style="width:auto"></select></label><button class="btn" id="soAddSeq" style="align-self:end">+ Altra sequenza</button></div>
             <div class="row" id="soReg"></div>
             <div class="row"><label class="f">sospetto da<input id="soSusV" type="number" min="1" style="width:60px"></label><label class="f">staccato da<input id="soMinV" type="number" min="1" style="width:60px"></label><span class="hint" style="align-self:end">condizioni vere</span>
               <label class="f">calcolabili minime<input id="soMinC" type="number" min="1" style="width:60px"></label><label class="f">conferma in notti<input id="soNotti" type="number" min="2" style="width:60px"></label><label class="f">incerto entro ± %<input id="soMarg" style="width:60px"></label></div>
-            <div class="row"><span class="hint" style="align-self:end"><b>Metodo B</b> (riferimento colonnina)</span><label class="f">tarature minime<input id="soBn" type="number" min="1" style="width:60px"></label><label class="f">attaccato se Ī/I₀ ≤<input id="soBa" style="width:60px"></label><label class="f">distacco se Ī/I₀ ≥<input id="soBs" style="width:60px"></label></div>
-            <div class="hint"><b>Validità</b> (se una manca: prova non valida, da ripetere)</div>
+            <div class="row"><span class="hint" style="align-self:end"><b>Metodo B</b> (riferimento colonnina)</span><label class="f">attaccato se Ī/I₀ ≤<input id="soBa" style="width:60px"></label><label class="f">distacco se Ī/I₀ ≥<input id="soBs" style="width:60px"></label></div>
+            </div>
+            <div class="hint"><b>Validità</b> (se una manca la prova è «non valida» e non dà esito. Per non far contare un controllo: valore molto alto, USER STATUS vuoto, notte «mai»)</div>
             <div class="row"><label class="f">LED < A<input id="soLed" style="width:70px"></label><label class="f">LED costante ± A<input id="soLedV" style="width:70px"></label><label class="f">USER STATUS<input id="soUser" style="width:80px"></label>
               <label class="f">|deriva| ≤ °C/min<input id="soDer" style="width:70px"></label><label class="f">C ≤<input id="soC" style="width:60px"></label><label class="f">tolleranza tempi s<input id="soTol" style="width:60px"></label></div>
             <div class="row"><label class="f">notte richiesta<select id="soNt" style="width:auto"><option value="aperto">solo all'aperto</option><option value="sempre">sempre</option><option value="mai">mai</option></select></label><label class="f">dalle<input id="soNtA" style="width:64px"></label><label class="f">alle<input id="soNtB" style="width:64px"></label>
-              <label class="f">base stabile ≤ °C<input id="soBt" style="width:60px"></label><label class="f">in min<input id="soBm" style="width:60px"></label><label class="f">frastagliatura: media mobile s<input id="soFw" style="width:60px"></label></div>
-            <div class="hint"><b>Diagnostica</b> (pagina Campo)</div>
+              <label class="f">base stabile ≤ °C<input id="soBt" style="width:60px"></label><label class="f">in min<input id="soBm" style="width:60px"></label><label class="f" title="Non è una condizione di validità: è la finestra usata per calcolare le frastagliature">calcolo frastagliatura: media mobile s<input id="soFw" style="width:60px"></label></div>
+            <div class="hint"><b>Diagnostica</b> (pulsante «Diagnostica»)</div>
             <div class="row"><label class="f">minuti<input id="soDm" type="number" min="1" max="10" style="width:60px"></label><label class="f">ping falliti ≥ %<input id="soDp" style="width:60px"></label>
               <label class="f">AUX FAULT ≥ % campioni<input id="soDf" style="width:60px"></label><label class="row" style="gap:6px;align-self:end"><input type="checkbox" id="soDx"> dati AUX fermi</label></div>
             <label class="row" style="gap:6px"><input type="checkbox" id="soMet"> temperatura esterna da Open-Meteo (In e Q)</label>
@@ -432,12 +467,7 @@ a.btn{text-decoration:none;color:inherit}
       </div></details>
     </section>
 
-    <section class="panel" id="p-mass">
-      <div class="card"><h3>Campo · lista colonnine<span class="grow"></span><span class="hint" id="msScript"></span></h3><div class="b" style="display:grid;gap:8px">
-        <textarea id="msTxt" rows="3" spellcheck="false" placeholder="Incolla i seriali (uno per riga o separati da spazi) oppure righe con intestazione: seriale;indirizzo;latitudine;longitudine"></textarea>
-        <div class="row"><button class="btn primary" id="msAdd">Aggiungi alla lista</button><button class="btn" id="msFromFleet">Aggiungi le selezionate a sinistra</button>
-          <label class="btn">Importa anagrafica (CSV)<input type="file" id="msFile" accept=".csv,.txt" hidden></label><button class="btn" id="msRepl">Sostituisci la lista</button><span class="grow"></span><span class="hint" id="msCount"></span></div>
-      </div></div>
+    <section class="panel" id="p-mass" hidden><!-- 1.34: Campo unito a Prove; restano qui solo gli elementi che il codice di Campo legge -->
       <div class="card"><h3>Prova sulle righe spuntate</h3><div class="b" style="display:grid;gap:12px">
         <div id="msPlan"></div>
         <div class="row"><button class="btn" id="msDiag" title="Solo informativa, nessun comando (2 min): ping allo schermo, AUX FAULT, dati AUX fermi. Non esclude nessuna colonnina dalla prova termica.">Diagnostica</button>
@@ -451,10 +481,6 @@ a.btn{text-decoration:none;color:inherit}
         <div class="b"><div style="overflow:auto"><table class="dsst"><thead><tr><th>Colonnina</th><th>Stato</th><th>Step attuale</th><th>Avanzamento</th><th>Anomalie</th><th>Letto</th></tr></thead><tbody id="msMonBody"></tbody></table></div><div id="msMonDet"></div></div></div>
       <div class="card" id="msRunCard" hidden><h3><span id="msRunTitle"></span></h3>
         <div style="overflow:auto"><table class="dsst"><thead><tr><th>Colonnina</th><th>Comandi di PoleDesk</th><th>Stato della prova</th><th>Errore</th></tr></thead><tbody id="msRunBody"></tbody></table></div></div>
-      <div class="card"><h3>Esiti<span class="grow"></span><span id="msCnt" class="hint"></span><button class="btn" id="msExp">Esporta CSV</button><button class="btn" id="msCopy">Copia seriali staccati</button></h3><div class="b" style="display:grid;gap:10px">
-        <div style="overflow:auto;max-height:640px"><table class="dsst antab"><thead><tr><th><input type="checkbox" id="msAll" title="tutte"></th><th>Seriale</th><th>Luogo</th><th>Colonnina</th><th>Stato</th><th>Diagnostica</th><th>Esito</th><th>Conf.</th><th>Motivi</th><th class="num">Ī</th><th class="num">Ī/A</th><th class="num">τ s</th><th class="num">R</th><th class="num">Rimb. %</th><th class="num">In</th><th class="num">Q</th><th class="num">Text</th><th>Dati</th><th>Stato verificato</th></tr></thead><tbody id="msBody"></tbody></table></div>
-        <div class="hint">Esito dalla T2 dell'ultima notte (soglie in Prova → Avanzate); la T2L è nel suggerimento sull'esito e nell'esportazione. Se nessuna riga spuntata è collegata a una colonnina, le azioni usano le colonnine selezionate a sinistra.</div>
-      </div></div>
       <details class="card"><summary style="padding:11px 14px;cursor:pointer;font:600 14px var(--ui)">Avanzate</summary><div class="b" style="display:grid;gap:12px">
         <div id="msPart"></div>
         <div class="row"><label class="row" style="gap:6px"><input type="checkbox" id="msRid"> tempi ridotti (prova di funzionamento, dati in collaudo/), tempi ×</label><input id="msScala" style="width:70px">
@@ -695,10 +721,14 @@ a.btn{text-decoration:none;color:inherit}
             <input id="pgQ" placeholder="filtra per schermo, luogo, note, data">
             <div id="pgList" class="pglist"></div>
             <div class="row"><span class="hint grow">Fino a 8 prove sovrapposte.</span><button class="btn" id="pgNone">Deseleziona</button></div>
+            <details id="pgDaysBox"><summary class="hint" style="cursor:pointer"><b>Acquisizione continua: giornata intera</b> <span id="pgDaysN"></span></summary>
+              <div class="hint" style="margin:6px 0">Un file per colonnina e giorno (un campione ogni N s per tutta la giornata). Arrivano con «Raccogli e valuta». Consiglio: asse «ora del giorno».</div>
+              <div id="pgDays" class="pglist" style="max-height:260px"></div></details>
           </div></div>
         <div style="display:grid;gap:14px;min-width:0">
           <div class="card"><h3>Temperature<span class="grow"></span>
-              <span class="pgchips" id="pgVars"><label><input type="checkbox" value="aux" checked>AUX <i class="mut">——</i></label><label><input type="checkbox" value="temp" checked>TEMPERATURE <i class="mut">- - -</i></label><label><input type="checkbox" value="cpu">CPU <i class="mut">· · ·</i></label><label title="Media mobile centrata di 2 minuti di AUX: la distanza tra curva e banda è il residuo da cui si calcola la frastagliatura"><input type="checkbox" id="pgMA">media mobile 2 min</label></span>
+              <span class="pgchips" id="pgVars"><label><input type="checkbox" value="aux" checked>AUX <i class="mut">——</i></label><label><input type="checkbox" value="temp" checked>TEMPERATURE <i class="mut">- - -</i></label><label><input type="checkbox" value="cpu">CPU <i class="mut">· · ·</i></label><label title="Media mobile centrata di 2 minuti di AUX: la distanza tra curva e banda è il residuo da cui si calcola la frastagliatura"><input type="checkbox" id="pgMA">media mobile 2 min</label>
+              <details class="pgmore" style="position:relative"><summary style="cursor:pointer;font:500 12px var(--ui)">Altre variabili <span id="pgXn"></span></summary><div id="pgXs" style="position:absolute;z-index:20;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;max-height:340px;overflow:auto;display:grid;gap:4px;min-width:260px;box-shadow:0 6px 18px rgba(0,0,0,.15)"></div></details></span>
               <select id="pgAlign" aria-label="Allineamento" title="Asse del tempo"><option value="start">dall'inizio della sequenza</option><option value="ton">dalla ventola della misura 1 (t_on)</option><option value="clock">ora del giorno</option></select>
               <button class="btn" id="pgPng" title="Scarica i grafici come immagine">PNG</button></h3>
             <div class="b" style="display:grid;gap:6px"><canvas id="pgC1" style="height:360px;width:100%"></canvas>
@@ -731,6 +761,40 @@ a.btn{text-decoration:none;color:inherit}
         <div class="card"><h3>Prove fuori dal proprio gruppo<span class="grow"></span><label class="row no-print" style="gap:6px;font:400 13px var(--body)">su almeno<select id="anOutMin" style="width:auto"><option>2</option><option selected>3</option><option>4</option><option>5</option></select>indicatori</label></h3>
           <div class="b"><div class="hint" style="margin-bottom:6px">Una prova è «fuori» su un indicatore se cade dalla parte dell'altro gruppo rispetto alla soglia migliore, o se è anomala nel suo gruppo (oltre 1,5 volte lo scarto interquartile dai quartili, e comunque oltre il 10% della mediana; servono 4 prove nel gruppo). Contano solo gli indicatori mostrati. Fuori su molti indicatori insieme = prova probabilmente fatta male.</div><div id="anOut"></div></div></div>
         <details class="card" open><summary style="padding:11px 14px;cursor:pointer;font:600 14px var(--ui)">Legenda degli esiti</summary><div class="b leg" id="anLeg"></div></details></div>
+      </div>
+    </section>
+
+    <section class="panel" id="p-sch">
+      <div style="display:grid;gap:14px">
+        <div class="card"><h3>Stato degli schermi<span class="grow"></span>
+            <input id="schQ" placeholder="cerca seriale o colonnina" style="width:220px">
+            <label class="row" style="gap:6px;font:400 13px var(--body)"><input type="checkbox" id="schSoloKo"> solo staccati e discordi</label>
+            <button class="btn" id="schReload">Aggiorna</button></h3>
+          <div class="row" style="padding:8px 14px 0;gap:8px;flex-wrap:wrap"><b style="font:600 13px var(--ui)">Report da stampare o condividere:</b>
+            <button class="btn" data-rep="schermi" title="Una riga per seriale, una colonna per parametro (nc = non calcolabile), esito attaccato/staccato in fondo">Schermi</button>
+            <button class="btn" data-rep="ps4gaux" title="Ultimo test PS4GAUX di ogni colonnina: parametri, ventola, riscaldatore, esito">PS4GAUX</button>
+            <button class="btn" data-rep="unico" title="Le due cose in un'unica tabella, una riga per seriale">Unico</button>
+            <span class="hint">si apre una pagina da stampare (o salvare in PDF), con il pulsante per scaricare il CSV</span></div>
+          <div class="b" style="display:grid;gap:8px"><div class="hint" id="schSum"></div>
+            <div style="overflow:auto"><table class="antab"><thead><tr><th>Seriale / colonnina</th><th>Stato (ultima prova valida)</th><th>Perché</th><th>Schermo verificato</th><th>Storico (ultime 15 prove, la più recente a destra)</th><th class="num">Prove valide</th></tr></thead><tbody id="schList"></tbody></table></div>
+            <div class="hint">Clic su un pallino o sullo stato: il «perché» di quella prova (lì imposti anche luogo e schermo verificato). Pallini: <span class="schd s-k"></span> staccato · <span class="schd s-a"></span> attaccato · <span class="schd s-n"></span> non valida / interrotta · <span class="schd s-t"></span> taratura · <span class="schd s-i"></span> solo indicatori.</div></div></div>
+        <div class="card"><h3>Regola: quando lo schermo è staccato</h3>
+          <div class="b" style="display:grid;gap:10px">
+            <div class="schrule"><b>Staccato se ALMENO UNO dei parametri spuntati è oltre la soglia</b> (OR). Altrimenti attaccato. Ogni sequenza ha le sue soglie, perché i valori cambiano con i tempi di carica e misura.</div>
+            <details class="hint"><summary style="cursor:pointer"><b>Sul campo, quando non sai com'è lo schermo</b></summary><div style="margin-top:6px;display:grid;gap:4px">
+              <div>1. Spunta uno o due parametri <b>a soglia fissa</b> con le soglie trovate in laboratorio (colonna «Soglia suggerita», calcolata dalle prove con schermo verificato): decidono dalla prima notte.</div>
+              <div>2. Spunta anche <b>Ī rispetto alle sue ultime prove</b> (e/o τ): dopo 3 notti valide ogni colonnina ha la sua storia e il parametro vede un cambiamento da una notte all'altra.</div>
+              <div>3. Dove il sopralluogo conferma lo stato, scrivilo nel «perché» (schermo verificato): le soglie suggerite migliorano e la colonnina «⚠ discorde» ti segnala gli errori.</div>
+              <div>Un parametro non ancora calcolabile (per esempio meno di 3 notti) non conta: decide quello a soglia fissa.</div></div></details>
+            <div class="row" style="gap:16px;flex-wrap:wrap">
+              <label class="row" style="gap:6px"><input type="checkbox" id="schOn"> usa questa regola come esito ufficiale di tutte le prove</label>
+              <label class="row" style="gap:6px"><input type="checkbox" id="schL0"> conta anche la diagnostica di livello 0 (ping allo schermo, AUX FAULT)</label>
+              <label class="row" style="gap:6px" title="Tolta: quando cambi regole o validità, le prove già fatte tengono l'esito che avevano; le regole nuove valgono solo per le prove successive. Vale anche per «Validità delle prove» in Prove → Avanzate."><input type="checkbox" id="schRetro"> applica le regole anche alle prove già fatte</label></div>
+            <div class="row" style="gap:6px;flex-wrap:wrap" id="schSeqs"></div>
+            <div style="overflow:auto"><table class="antab"><thead><tr><th>Usa</th><th>Parametro</th><th>Staccato se</th><th>Valori visti (prove valide con schermo verificato)</th><th>Soglia suggerita</th><th>Calcolato</th></tr></thead><tbody id="schRules"></tbody></table></div>
+            <div class="row"><span class="hint grow" id="schRuleTxt"></span><button class="btn primary" id="schSave">Salva e rivaluta le prove</button></div>
+            <details><summary class="hint" style="cursor:pointer">Perché un parametro non viene calcolato</summary><div id="schServe" class="hint" style="margin-top:6px"></div></details>
+          </div></div>
       </div>
     </section>
 
@@ -913,6 +977,24 @@ a.btn{text-decoration:none;color:inherit}
 
 <div class="toast" id="toast"></div>
 
+<dialog id="dTa" style="max-width:980px;width:95vw"><form method="dialog" id="fTa" style="display:grid;gap:12px">
+  <h2 style="margin:0">Test PS4GAUX</h2>
+  <div class="hint">Controlla se la scheda PS4GAUX funziona sulle colonnine scelte in Prove. Passa dallo script sulla colonnina (SSH, anche col jump host).</div>
+  <div style="display:grid;gap:6px">
+    <label class="row" style="gap:6px"><input type="radio" name="taLiv" value="rapido"> <b>Rapido</b>: legge la pagina web ogni 5 s per <input id="taSec" type="number" min="10" max="1800" style="width:70px"> s e controlla i parametri spuntati. <b>Nessun comando</b> alla scheda.</label>
+    <label class="row" style="gap:6px"><input type="radio" name="taLiv" value="completo"> <b>Completo</b>: come il rapido, poi <b>ventola 60 s</b> e <b>riscaldatore 90 s</b>: controlla che la pagina li legga accesi e che AUX salga di almeno <input id="taHeat" style="width:50px"> °C col riscaldatore; alla fine rimette tutto com'era (TempContEn = 1). Non parte se c'è una prova in corso.</label>
+  </div>
+  <div style="border:1px solid var(--line);border-radius:8px;padding:8px 10px;display:grid;gap:6px">
+    <label class="row" style="gap:6px"><input type="checkbox" id="taFermiOn"> <b>Controllo «dati fermi»</b>: KO se <b>tutti</b> questi valori restano identici per tutta la lettura</label>
+    <input id="taFermi" spellcheck="false" list="taList" placeholder="nomi separati da virgola">
+    <div class="hint">Se la PS4GAUX si blocca, la pagina continua a mostrare valori ma non li aggiorna più. Un valore da solo può restare uguale a riposo; tensioni, LED, LUX e AUX tutti insieme no. Più lunga è la lettura, più il controllo è affidabile (almeno 3 minuti). Nel test completo, se AUX sale col riscaldatore, la scheda è viva e questo controllo non dà KO.</div>
+  </div>
+  <div class="row" style="justify-content:space-between"><b>Parametri della pagina web da controllare</b><span class="row" style="gap:8px"><button type="button" class="btn" id="taNomi" title="Legge una volta la pagina web della prima colonnina scelta (solo lettura) e propone i nomi esatti">Leggi i nomi dalla colonnina</button><button type="button" class="btn" id="taAdd">+ Parametro</button></span></div>
+  <div class="hint">Non sai quali gestisce la PS4GAUX? Spuntane più di uno: il risultato dice per ognuno se è stato trovato, il valore letto e se il controllo è passato. «Non trovato» non rende il test KO.</div>
+  <div style="overflow:auto;max-height:46vh"><table class="antab"><thead><tr><th>Usa</th><th>Nome nella pagina web</th><th>Controllo</th><th>Valore atteso / limiti</th><th></th></tr></thead><tbody id="taRows"></tbody></table></div>
+  <datalist id="taList"></datalist><div class="hint" id="taNomiInfo"></div>
+  <div class="row"><span class="grow"></span><button class="btn" value="cancel" formnovalidate>Annulla</button><button class="btn primary" value="ok" id="taGo">Avvia il test</button></div>
+</form></dialog>
 <dialog id="dPerche"><div class="pq" id="pqBody"></div><div class="row no-print" style="margin-top:12px"><span class="grow"></span><button class="btn" id="pqPrint">Stampa</button><button class="btn primary" id="pqClose">Chiudi</button></div></dialog>
 <dialog id="dOv"><div id="ovBody"></div></dialog>
 <dialog id="dOvFull"><div class="row no-print" style="margin-bottom:8px"><b id="ovFullT"></b><span class="grow"></span><button class="btn" id="ovFullX">Chiudi</button></div><div id="ovFullBody"></div></dialog>
@@ -1475,7 +1557,7 @@ function renderAuxPicker(){const el=$("#axSt"),cur=el.value,first=selected()[0];
   el.value=byId(cur)?cur:(first?first.id:"");axRenderLib();axPreview()}
 $("#axSt").onchange=axPreview;
 $("#axCfg").onclick=()=>{const f=$("#fAuxForm"),c=S.aux;for(const k of["web_mode","web_url","command_path","log_path","interval"])f[k].value=c[k]??"";$("#axTestOut").innerHTML="";$("#axTestInfo").textContent="";$("#dAux").showModal()};
-$("#axTest").onclick=async()=>{const f=$("#fAuxForm"),sid=$("#axSt").value;if(!sid)return toast("Scegli prima la colonnina nella Console AUX",true);
+$("#axTest").onclick=async()=>{const f=$("#fAuxForm"),sid=$("#axSt").value;if(!sid)return toast("Scegli prima la colonnina in «Pagina web in diretta e comandi AUX»",true);
   $("#axTestInfo").textContent="Lettura in corso…";
   try{const r=await api("/api/web/test",{station_id:sid,web_mode:f.web_mode.value,web_url:f.web_url.value});
     $("#axTestInfo").innerHTML=`<span class="${r.count?"ok":"err"}">${r.count} variabili riconosciute</span>, pagina ${esc(r.fmt)}, ${r.ms} ms`;
@@ -1977,6 +2059,7 @@ foldApply();
 const PG={rows:[],sel:[],data:{},hx:null};
 const PG_COL=["#1667D9","#E8590C","#17844A","#9B59B6","#C2362B","#0FA3A3","#B26B00","#5C6B7A"];
 async function pgLoad(){try{const d=await api("/api/profile/history");PG.rows=d.rows;
+  try{PG.days=(await api("/api/sc/giornate")).giornate}catch(e){PG.days=[]}pgDays();
   const cu=[...new Set(d.rows.map(r=>r.cuid))].sort(),sel=$("#pgCuid"),cur=sel.value;
   sel.innerHTML=`<option value="">tutte le colonnine</option>`+cu.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join("");sel.value=cu.includes(cur)?cur:"";{const cs=[...new Set(d.rows.map(r=>r.campagna).filter(Boolean))].sort(),sc=$("#pgCamp"),cc=sc.value;sc.innerHTML=`<option value="">tutte le campagne</option>`+cs.map(c=>`<option>${esc(c)}</option>`).join("");sc.value=cs.includes(cc)?cc:""}
   PG.sel=PG.sel.filter(f=>d.rows.some(r=>r.file===f));pgList();await pgFetch();pgDraw()}catch(e){fail(e)}}
@@ -1986,19 +2069,31 @@ function pgList(){const c=$("#pgCuid").value,tp=$("#pgTipo").value,q=$("#pgQ").v
     return `<label class="${k>=0?"on":""}"><input type="checkbox" data-f="${esc(r.file)}" ${k>=0?"checked":""}>
       <span>${k>=0?`<i class="pgsw" style="background:${PG_COL[k%8]}"></i>`:""}<b>${esc(r.data_ora)}</b> · ${tar?"<b>taratura</b>":esc(r.configurazione)}<small>${esc(r.cuid)} · ${esc(r.luogo||"")}${r.temp_esterna?` ${esc(r.temp_esterna)} °C`:""} · Ī ${fv(r.I_medio)}${r.Q?` · Q ${fv(r.Q)}`:""}${r.S_medio?` · S̄ ${fv(r.S_medio)}`:""}${r.P?` · P ${fv(r.P)}`:""}</small></span>
       <span class="badge ${ESITO_CLS[r.esito]||""}">${esc(r.esito||"")}</span>${r.forzata==="si"?`<span class="fz" title="era non valida per: ${esc(r.forzata_motivi)}">⚠ forzata</span>`:""}${pqBtn(r.file)}</label>`}).join(""):`<div class="empty">Nessuna prova con questi filtri</div>`}
-["#pgCuid","#pgTipo","#pgCamp"].forEach(s=>$(s).onchange=pgList);$("#pgMA").onchange=()=>pgDraw();$("#pgQ").oninput=pgList;$("#pgReload").onclick=pgLoad;
-$("#pgNone").onclick=()=>{PG.sel=[];pgList();pgDraw()};
+function pgDays(){const c=$("#pgCuid").value,L=(PG.days||[]).filter(g=>!c||g.cuid===c||c.endsWith(g.cuid)||g.cuid.endsWith(c));$("#pgDaysN").textContent=`(${L.length})`;
+  $("#pgDays").innerHTML=L.length?L.map(g=>{const k=PG.sel.indexOf(g.file);return `<label class="${k>=0?"on":""}"><input type="checkbox" data-f="${esc(g.file)}" ${k>=0?"checked":""}><span>${k>=0?`<i class="pgsw" style="background:${PG_COL[k%8]}"></i>`:""}<b>${esc(g.giorno)}</b><small>${esc(g.cuid)} · ${g.kb} kB</small></span></label>`}).join(""):`<div class="empty">Nessuna giornata di acquisizione continua raccolta${c?" per questa colonnina":""}.</div>`}
+$("#pgDays").addEventListener("change",async e=>{const f=e.target.dataset.f;if(!f)return;
+  if(e.target.checked){if(PG.sel.length>=8){e.target.checked=false;return toast("Al massimo 8 serie insieme",true)}PG.sel.push(f);if($("#pgAlign").value!=="clock"){$("#pgAlign").value="clock"}}else PG.sel=PG.sel.filter(x=>x!==f);
+  pgDays();pgList();await pgFetch();pgDraw()});
+$("#pgXs").addEventListener("change",()=>{const n=$$("#pgXs input:checked").length;$("#pgXn").textContent=n?`(${n})`:""});
+const pgVal=(d,v)=>v.startsWith("x:")?((d.x||{})[v.slice(2)]||[]):(d[v]||[]);
+function pgXs(){const keys=[...new Set(PG.sel.flatMap(f=>Object.keys((PG.data[f]||{}).x||{})))].sort(),on=new Set($$("#pgXs input:checked").map(i=>i.value)),v2=$("#pgV2").value;
+  $("#pgXs").innerHTML=keys.length?keys.map(k=>`<label class="row" style="gap:6px;white-space:nowrap"><input type="checkbox" value="x:${esc(k)}" ${on.has("x:"+k)?"checked":""}>${esc(k)}</label>`).join(""):`<span class="hint">Seleziona una prova: qui compaiono tutte le colonne del suo file.</span>`;
+  $("#pgXn").textContent=on.size?`(${on.size})`:"";
+  const sel=$("#pgV2");sel.querySelectorAll("optgroup").forEach(g=>g.remove());if(keys.length){const g=document.createElement("optgroup");g.label="Altre variabili";g.innerHTML=keys.map(k=>`<option value="x:${esc(k)}">${esc(k)}</option>`).join("");sel.appendChild(g)}
+  if([...sel.options].some(o=>o.value===v2))sel.value=v2;else sel.value="d"}
+["#pgCuid","#pgTipo","#pgCamp"].forEach(s=>$(s).onchange=()=>{pgList();pgDays()});$("#pgMA").onchange=()=>pgDraw();$("#pgQ").oninput=pgList;$("#pgReload").onclick=pgLoad;
+$("#pgNone").onclick=()=>{PG.sel=[];pgList();pgDays();pgXs();pgDraw()};
 $("#pgList").addEventListener("change",async e=>{const f=e.target.dataset.f;if(!f)return;
   if(e.target.checked){if(PG.sel.length>=8){e.target.checked=false;return toast("Al massimo 8 prove insieme",true)}PG.sel.push(f)}else PG.sel=PG.sel.filter(x=>x!==f);
-  pgList();await pgFetch();pgDraw()});
-async function pgFetch(){for(const f of PG.sel)if(!PG.data[f]){try{PG.data[f]=await api("/api/profile/series?name="+encodeURIComponent(f))}catch(e){fail(e);PG.sel=PG.sel.filter(x=>x!==f)}}}
+  pgList();pgDays();await pgFetch();pgDraw()});
+async function pgFetch(){for(const f of PG.sel)if(!PG.data[f]){try{PG.data[f]=await api("/api/profile/series?name="+encodeURIComponent(f))}catch(e){fail(e);PG.sel=PG.sel.filter(x=>x!==f)}}pgXs()}
 function pgSlope(t,v,i,w){let n=0,st=0,sv=0;const pts=[];for(let k=i;k>=0&&t[i]-t[k]<=w;k--)if(v[k]!=null)pts.push([t[k],v[k]]);for(let k=i+1;k<t.length&&t[k]-t[i]<=w;k++)if(v[k]!=null)pts.push([t[k],v[k]]);
   n=pts.length;if(n<3)return null;pts.forEach(p=>{st+=p[0];sv+=p[1]});const mt=st/n,mv=sv/n;let a=0,b=0;pts.forEach(p=>{a+=(p[0]-mt)*(p[1]-mv);b+=(p[0]-mt)**2});return b?a/b*60:null}
 function pgSeries(){const al=$("#pgAlign").value,w=+$("#pgW").value||15,v2=$("#pgV2").value;
   return PG.sel.map((f,k)=>{const d=PG.data[f];if(!d||!d.t.length)return null;
     const o=al==="clock"?0:al==="ton"&&d.t_on&&d.t_on[0]?d.t_on[0]:d.t[0];
     const x=d.t.map(t=>al==="clock"?(t-new Date(t*1000).setHours(0,0,0,0)/1000)/60:(t-o)/60);
-    const y2=v2==="d"?d.t.map((_,i)=>pgSlope(d.t,d.aux,i,w)):v2==="led"?d.t.map((_,i)=>d.led&&d.led[i]!=null?d.led[i]:null):d.t.map((_,i)=>d.temp[i]!=null&&d.aux[i]!=null?d.temp[i]-d.aux[i]:null);
+    const y2=v2.startsWith("x:")?d.t.map((_,i)=>{const a=pgVal(d,v2)[i];return a==null?null:a}):v2==="d"?d.t.map((_,i)=>pgSlope(d.t,d.aux,i,w)):v2==="led"?d.t.map((_,i)=>d.led&&d.led[i]!=null?d.led[i]:null):d.t.map((_,i)=>d.temp[i]!=null&&d.aux[i]!=null?d.temp[i]-d.aux[i]:null);
     const tx=t=>al==="clock"?(t-new Date(t*1000).setHours(0,0,0,0)/1000)/60:(t-o)/60;return {f,d,col:PG_COL[k%8],x,y2,tx,ph:d.phases.map(p=>({...p,x0:al==="clock"?(p.t0-new Date(p.t0*1000).setHours(0,0,0,0)/1000)/60:(p.t0-o)/60,x1:al==="clock"?(p.t1-new Date(p.t1*1000).setHours(0,0,0,0)/1000)/60:(p.t1-o)/60}))}}).filter(Boolean)}
 function pgAxis(g,css,W,H,L,R,T,B,x0,x1,y0,y1,fmtX){const mut=css.getPropertyValue("--muted"),ln=css.getPropertyValue("--line");g.strokeStyle=ln;g.lineWidth=1;g.fillStyle=mut;g.font="11px "+css.getPropertyValue("--body");
   const X=v=>L+(v-x0)/((x1-x0)||1)*(W-L-R),Y=v=>T+(1-(v-y0)/((y1-y0)||1))*(H-T-B);
@@ -2006,13 +2101,13 @@ function pgAxis(g,css,W,H,L,R,T,B,x0,x1,y0,y1,fmtX){const mut=css.getPropertyVal
   g.textBaseline="top";g.textAlign="center";const st=Math.max(1,Math.ceil((x1-x0)/10));for(let v=Math.ceil(x0/st)*st;v<=x1;v+=st)g.fillText(fmtX(v),X(v),H-B+5);return{X,Y}}
 function pgCanvas(cv){const dpr=devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;const g=cv.getContext("2d");g.scale(dpr,dpr);return{g,W,H}}
 function pgDraw(){const S_=pgSeries(),css=getComputedStyle(document.documentElement),vars=$$("#pgVars input[value]:checked").map(i=>i.value),al=$("#pgAlign").value;
-  $("#pgC2t").textContent=$("#pgV2").value==="d"?"Derivata di AUX (°C/min)":$("#pgV2").value==="led"?"Corrente barra LED (A)":"Δ = TEMPERATURE − AUX (°C)";
+  $("#pgC2t").textContent=$("#pgV2").value.startsWith("x:")?$("#pgV2").value.slice(2):$("#pgV2").value==="d"?"Derivata di AUX (°C/min)":$("#pgV2").value==="led"?"Corrente barra LED (A)":"Δ = TEMPERATURE − AUX (°C)";
   const fmtX=al==="clock"?v=>`${String(Math.floor(v/60)%24).padStart(2,"0")}:${String(Math.floor(v%60)).padStart(2,"0")}`:v=>`${v} min`;
   const c1=pgCanvas($("#pgC1")),c2=pgCanvas($("#pgC2"));
   if(!S_.length){[c1,c2].forEach(c=>{c.g.fillStyle=css.getPropertyValue("--muted");c.g.font="12px "+css.getPropertyValue("--body");c.g.fillText("Seleziona una o più prove a sinistra.",12,c.H/2)});$("#pgLegend").innerHTML=`<div class="empty">Seleziona una o più prove a sinistra.</div>`;PG.map=null;return}
   const xs=S_.flatMap(s=>s.x),x0=Math.min(...xs),x1=Math.max(...xs);
   const rng=a=>{a=a.filter(v=>v!=null&&isFinite(v));if(!a.length)return[0,1];let lo=Math.min(...a),hi=Math.max(...a);if(lo===hi){lo-=1;hi+=1}const p=(hi-lo)*.06;return[lo-p,hi+p]};
-  const [y0,y1]=rng(S_.flatMap(s=>vars.flatMap(v=>s.d[v])).concat(vars.includes("aux")?S_.map(s=>anNum(s.d.row?.temp_esterna)):[])),[d0,d1]=rng(S_.flatMap(s=>s.y2).concat($("#pgV2").value==="d"?[0]:[]));
+  const [y0,y1]=rng(S_.flatMap(s=>vars.flatMap(v=>pgVal(s.d,v))).concat(vars.includes("aux")?S_.map(s=>anNum(s.d.row?.temp_esterna)):[])),[d0,d1]=rng(S_.flatMap(s=>s.y2).concat($("#pgV2").value==="d"?[0]:[]));
   const L=46,R=10,T=8,B=20;const a1=pgAxis(c1.g,css,c1.W,c1.H,L,R,T,B,x0,x1,y0,y1,fmtX),a2=pgAxis(c2.g,css,c2.W,c2.H,L,R,T,B,x0,x1,d0,d1,fmtX);
   // fasi della prima prova
   [[c1,a1],[c2,a2]].forEach(([c,a])=>{S_[0].ph.forEach(p=>{c.g.fillStyle=p.heater&&p.fan?"rgba(155,89,182,.10)":p.heater?"rgba(226,75,74,.10)":p.fan?"rgba(22,103,217,.10)":"rgba(0,0,0,0)";c.g.fillRect(a.X(p.x0),T,a.X(p.x1)-a.X(p.x0),c.H-T-B)})});
@@ -2022,32 +2117,32 @@ function pgDraw(){const S_=pgSeries(),css=getComputedStyle(document.documentElem
   const line=(g,a,x,y,col,ds,lw)=>{g.beginPath();let on=false;x.forEach((v,i)=>{if(y[i]==null){on=false;return}on?g.lineTo(a.X(v),a.Y(y[i])):g.moveTo(a.X(v),a.Y(y[i]));on=true});g.strokeStyle=col;g.lineWidth=lw;g.setLineDash(ds);g.stroke();g.setLineDash([])};
   if($("#pgMA").checked&&vars.includes("aux"))S_.forEach(s=>{const t=s.d.t,a=s.d.aux,ma=t.map((ti,i)=>{let n=0,sum=0;for(let k=i;k>=0&&ti-t[k]<=60;k--)if(a[k]!=null){n++;sum+=a[k]}for(let k=i+1;k<t.length&&t[k]-ti<=60;k++)if(a[k]!=null){n++;sum+=a[k]}return n?sum/n:null});
     c1.g.globalAlpha=.28;line(c1.g,a1,s.x,ma,s.col,[],7);c1.g.globalAlpha=1});
-  S_.forEach(s=>{vars.forEach(v=>line(c1.g,a1,s.x,s.d[v],s.col,dash[v],v==="aux"?2:1.5));line(c2.g,a2,s.x,s.y2,s.col,[],1.6)});
+  S_.forEach(s=>{vars.forEach(v=>line(c1.g,a1,s.x,pgVal(s.d,v),s.col,dash[v]||(v.startsWith("x:")?[4,2,1,2]:[]),v==="aux"?2:1.5));line(c2.g,a2,s.x,s.y2,s.col,[],1.6)});
   if(vars.includes("aux"))S_.forEach(s=>{const g=c1.g,ta=anNum(s.d.row?.temp_esterna);
     if(ta!=null){g.strokeStyle=s.col;g.globalAlpha=.7;g.setLineDash([2,5]);g.lineWidth=1.2;g.beginPath();g.moveTo(L,a1.Y(ta));g.lineTo(c1.W-R,a1.Y(ta));g.stroke();g.setLineDash([]);g.globalAlpha=1;g.fillStyle=s.col;g.textAlign="right";g.textBaseline="bottom";g.fillText(`T aria ${fv(ta)} °C`,c1.W-R-4,a1.Y(ta)-2)}
     (s.d.fit||[]).forEach(f=>{if(!f.t_end||!f.tau)return;g.strokeStyle=getComputedStyle(document.documentElement).getPropertyValue("--ink");g.globalAlpha=.6;g.lineWidth=1.3;g.setLineDash([1,3]);g.beginPath();
       for(let t=f.t_on;t<=f.t_end;t+=2){const X=a1.X(s.tx(t)),Y=a1.Y(f.Tinf+f.A*Math.exp(-(t-f.t_on)/f.tau));t===f.t_on?g.moveTo(X,Y):g.lineTo(X,Y)}g.stroke();g.setLineDash([]);g.globalAlpha=1})});
   if(PG.hx!=null)[[c1,a1],[c2,a2]].forEach(([c,a])=>{c.g.strokeStyle=css.getPropertyValue("--ink");c.g.globalAlpha=.4;c.g.beginPath();c.g.moveTo(a.X(PG.hx),T);c.g.lineTo(a.X(PG.hx),c.H-B);c.g.stroke();c.g.globalAlpha=1});
   PG.map={S_,x0,x1,L,R,W:c1.W,fmtX};
-  $("#pgLegend").innerHTML=`<table class="mt"><thead><tr><th></th><th>data</th><th>CUID</th><th>tipo / schermo</th><th>luogo</th><th class="num">Ī</th><th class="num">Q</th><th class="num">S̄</th><th class="num">P</th><th class="num">F</th><th class="num">τ</th><th>esito</th><th></th></tr></thead><tbody>${S_.map(s=>{const r=s.d.row||{};const tar=r.tipo==="taratura"||r.riferimento==="si";
+  $("#pgLegend").innerHTML=`<table class="mt"><thead><tr><th></th><th>data</th><th>CUID</th><th>tipo / schermo</th><th>luogo</th><th class="num">Ī</th><th class="num">Ī/A</th><th class="num">R</th><th class="num">τ s</th><th class="num" title="Ī/I₀: serve un riferimento di tarature della colonnina">Ī/I₀</th><th class="num" title="frastagliatura in ventola">frast.</th><th>esito</th><th></th></tr></thead><tbody>${S_.map(s=>{const r=s.d.row||{};const tar=r.tipo==="taratura"||r.riferimento==="si";
     return `<tr><td><i class="pgsw" style="background:${s.col};width:20px;height:6px"></i></td><td style="white-space:nowrap">${esc(r.data_ora)}</td><td style="font:12px var(--mono)">${esc(r.cuid)}</td><td>${tar?"<b>taratura</b>":esc(r.configurazione)}${r.rif_cuid?` <span class="hint">rif. ${esc(r.rif_cuid)}</span>`:""}</td><td>${esc(r.luogo||"")}${r.temp_esterna?` ${esc(r.temp_esterna)} °C`:""}</td>
-      ${["I_medio","Q","S_medio","P","F_medio","tau_medio"].map(k=>`<td class="num" style="text-align:right${k==="Q"||k==="P"||k==="F_medio"?";font-weight:700":""}">${fv(r[k])}</td>`).join("")}<td><span class="badge ${ESITO_CLS[r.esito]||""}">${esc(r.esito||"")}</span></td>
-      <td>${pqBtn(s.f)} <button class="btn" data-pgrm="${esc(s.f)}" style="padding:2px 8px">✕</button></td></tr>`}).join("")}</tbody></table>`}
-$("#pgLegend").addEventListener("click",e=>{const f=e.target.dataset.pgrm;if(!f)return;PG.sel=PG.sel.filter(x=>x!==f);pgList();pgDraw()});
+      ${[r.Ie||r.I_medio,r.IA,r.R_ar,r.tau_e||r.tau_medio,r.QB,r.frast_ventola].map((v,i)=>`<td class="num" style="text-align:right" title="${v===""||v==null?(i===4?"non calcolato: servono tarature della colonnina":"non calcolato: vedi «perché»"):""}">${fv(v)}</td>`).join("")}<td><span class="badge ${ESITO_CLS[r.esito]||""}">${esc(r.esito||"")}</span></td>
+      <td>${s.d.giornata?"":pqBtn(s.f)} <button class="btn" data-pgrm="${esc(s.f)}" style="padding:2px 8px">✕</button></td></tr>`}).join("")}</tbody></table>${vars.some(v=>v.startsWith("x:"))?`<div class="hint" style="margin-top:6px">Altre variabili nel grafico in alto (tratto-punto): ${vars.filter(v=>v.startsWith("x:")).map(v=>esc(v.slice(2))).join(", ")}. Con unità diverse conviene metterle nel secondo grafico.</div>`:""}`}
+$("#pgLegend").addEventListener("click",e=>{const f=e.target.dataset.pgrm;if(!f)return;PG.sel=PG.sel.filter(x=>x!==f);pgList();pgDays();pgXs();pgDraw()});
 ["#pgAlign","#pgV2","#pgW"].forEach(s=>$(s).addEventListener("change",pgDraw));$("#pgVars").addEventListener("change",pgDraw);
 window.addEventListener("resize",()=>{if($("#p-pg").offsetParent)pgDraw()});
 ["#pgC1","#pgC2"].forEach(id=>{const cv=$(id);
   cv.addEventListener("mousemove",e=>{const m=PG.map;if(!m)return;const r=cv.getBoundingClientRect(),x=m.x0+(e.clientX-r.left-m.L)/(m.W-m.L-m.R)*(m.x1-m.x0);PG.hx=x;
-    const v2=$("#pgV2").value==="d"?"dAUX":"Δ";
+    const v2=$("#pgV2").value.startsWith("x:")?$("#pgV2").value.slice(2):$("#pgV2").value==="d"?"dAUX":$("#pgV2").value==="led"?"LED":"Δ";
     $("#pgHover").innerHTML=`<b>${m.fmtX(Math.round(x*10)/10)}</b> · `+m.S_.map(s=>{let i=0,b=Infinity;s.x.forEach((v,k)=>{const dd=Math.abs(v-x);if(dd<b){b=dd;i=k}});
-      return `<span style="color:${s.col}">■</span> AUX ${fv(s.d.aux[i])} · TEMP ${fv(s.d.temp[i])} · ${v2} ${fv(s.y2[i])}${s.ph[0]?` <span class="mut">(${esc((s.d.phases.find(p=>p.i===s.d.passo[i])||{}).name||"")})</span>`:""}`}).join(" &nbsp; ");pgDraw()});
+      return `<span style="color:${s.col}">■</span> AUX ${fv(s.d.aux[i])} · TEMP ${fv(s.d.temp[i])}${$$("#pgXs input:checked").map(c=>` · ${esc(c.value.slice(2))} ${fv(pgVal(s.d,c.value)[i])}`).join("")} · ${v2} ${fv(s.y2[i])}${s.ph[0]?` <span class="mut">(${esc((s.d.phases.find(p=>p.i===s.d.passo[i])||{}).name||"")})</span>`:""}`}).join(" &nbsp; ");pgDraw()});
   cv.addEventListener("mouseleave",()=>{PG.hx=null;$("#pgHover").innerHTML="";pgDraw()})});
 $("#pgPng").onclick=()=>{const a=$("#pgC1"),b=$("#pgC2");if(!PG.map)return toast("Seleziona prima una prova",true);const c=document.createElement("canvas");c.width=a.width;c.height=a.height+b.height;const g=c.getContext("2d");
   g.fillStyle=getComputedStyle(document.body).backgroundColor||"#fff";g.fillRect(0,0,c.width,c.height);g.drawImage(a,0,0);g.drawImage(b,0,a.height);
   const l=document.createElement("a");l.href=c.toDataURL("image/png");l.download=`prove_${new Date().toISOString().slice(0,16).replace(/[-:T]/g,"")}.png`;l.click()};
 
 /* ---------- analisi: quale indicatore separa i due gruppi ---------- */
-const AN={rows:[],excl:new Set(),camps:{},all:false,g:{a:{configurazione:"attaccato"},b:{configurazione:"tolto"}}};
+const AN={rows:[],excl:new Set(),camps:{},all:false,g:{a:{configurazione:"attaccato"},b:{configurazione:"staccato"}}};
 const AN_FIELDS=[["seq","sequenza"],["fonte","origine"],["esito","esito"],["modello","modello"],["notte","al buio"],["tipo","tipo"],["configurazione","schermo"],["luogo","luogo"],["cuid","CUID"],["ruolo_coppia","ruolo in coppia"]];
 const AN_IND=[["I_medio","Ī","°C/min"],["IA","Ī/A",""],["A_amp","A = calo in ventola","°C"],["R_ar","R = A/salita in carica",""],["rimbalzo","rimbalzo a 15 min","%"],["In","In = Ī/ΔT aria",""],["QA","Q = A/ΔT aria",""],["QB","Ī/I₀ (metodo B, motore unico)",""],
   ["frast_ventola","frastagliatura in ventola","°C"],["frast_rif","frastagliatura in riferimento","°C"],["frast_carica","frastagliatura in carica","°C"],["frast_recupero","frastagliatura in recupero","°C"],["frast_base","frastagliatura in attesa base","°C"],["n_vere","condizioni vere",""],["Q","Q = Ī/I₀ (riferimento del Profilo termico)",""],["Q_coppia","Q coppia",""],["F_medio","F (120 s)",""],["k_aria_medio","k rispetto all’aria","1/min"],["dT_riposo","AUX − T aria a riposo","°C"],["Tinf_medio","T∞","°C"],["deriva","deriva della base","°C/min"],["k_medio","k","1/min"],["tau_medio","τ (asintoto libero)","s"],["I_n","I_n compensato","°C/min"],
@@ -2057,12 +2152,14 @@ const anNum=v=>v===""||v==null?null:+String(v).replace(",",".");
 async function anLoad(){try{const [h,c]=await Promise.all([api("/api/profile/history?all=1"),api("/api/profile/campaigns")]);AN.rows=h.rows;AN.camps=c.campaigns;LEG=h.legenda||LEG;$("#anLeg").innerHTML=legHTML(LEG);
   const sq=$("#anSeq"),cs=sq.value,seqs=[...new Set(AN.rows.map(r=>r.seq).filter(Boolean))].sort();sq.innerHTML=`<option value="">tutte</option>`+seqs.map(x=>`<option ${x===cs?"selected":""}>${esc(x)}</option>`).join("");anRender()}catch(e){fail(e)}}
 $("#anLuogo").onchange=()=>anCompute();$("#anSeq").onchange=()=>anCompute();
-function anOpts(field,cur){const vals=[...new Set(AN.rows.map(r=>field==="tipo"?anTipo(r):r[field]).filter(Boolean))].sort();
+const anSch=v=>{const x=String(v||"").trim().toLowerCase();return /^(stacc|tolto|distacc)/.test(x)?"staccato":/^attacc/.test(x)?"attaccato":x};
+function anOpts(field,cur){let vals=[...new Set(AN.rows.map(r=>field==="tipo"?anTipo(r):field==="configurazione"?anSch(r[field]):r[field]).filter(Boolean))];
+  if(field==="configurazione")vals=[...new Set(["attaccato","staccato",...vals])];if(cur&&!vals.includes(cur))vals.push(cur);vals.sort();
   return `<option value="">qualsiasi</option>`+vals.map(v=>`<option ${v===cur?"selected":""}>${esc(v)}</option>`).join("")}
 function anBase(){const cp=$("#anCamp").value,val=$("#anValid").checked,lu=$("#anLuogo").value,sq=$("#anSeq").value;
   if(AN.all)return AN.rows.slice();
   return AN.rows.filter(r=>(!cp||r.campagna===cp)&&(!val||r.valida==="si")&&(!lu||(lu==="-"?!r.luogo:r.luogo===lu))&&(!sq||r.seq===sq))}
-const anMatch=(r,g)=>AN_FIELDS.every(([f])=>!g[f]||(f==="tipo"?anTipo(r):r[f])===g[f])&&(!g.q||[r.note,r.data_ora,r.colonnina].join(" ").toLowerCase().includes(g.q.toLowerCase()));
+const anMatch=(r,g)=>AN_FIELDS.every(([f])=>!g[f]||(f==="tipo"?anTipo(r):f==="configurazione"?anSch(r[f]):r[f])===(f==="configurazione"?anSch(g[f]):g[f]))&&(!g.q||[r.note,r.data_ora,r.colonnina].join(" ").toLowerCase().includes(g.q.toLowerCase()));
 function anGroups(){const base=anBase().filter(r=>AN.all||r.esclusa!=="si");return{a:base.filter(r=>anMatch(r,AN.g.a)),b:base.filter(r=>anMatch(r,AN.g.b))}}
 function anRender(){const sc=$("#anCamp"),cc=sc.value;const names=Object.keys(AN.camps).filter(n=>!n.startsWith("_")).sort();
   sc.innerHTML=`<option value="">tutte le prove</option>`+names.map(n=>`<option ${n===cc?"selected":""}>${esc(n)}</option>`).join("");
@@ -2095,7 +2192,7 @@ function anCompute(){const {a,b}=anGroups();
       <td class="num"><b>${x.d==null?"–":x.d===Infinity?"∞":f(x.d)}</b>${x.sep?(Math.min(x.sa.n,x.sb.n)<5?` <span class="badge few" title="con meno di 5 prove per gruppo la separazione non è un risultato">separati (${Math.min(x.sa.n,x.sb.n)} prove)</span>`:` <span class="badge ok">separati</span>`):""}</td>
       <td>${x.best?`B ${x.best.dir>0?"≥":"≤"} <b>${f(x.best.t)}</b>`:"–"}</td><td class="num">${x.best?Math.round(x.best.acc*100)+"%":"–"}</td>
       <td><canvas data-an="${i}" style="width:220px;height:30px"></canvas></td></tr>`).join("")}</tbody></table>
-    <div class="hint" style="padding:8px 14px">Ordinati per separazione. Con poche prove i numeri sono indicativi: la soglia migliore va confermata con prove nuove. Pallini in alto = gruppo A, in basso = gruppo B, tratteggio = soglia migliore, <b>anello</b> = prova fuori dal suo gruppo (dalla parte dell'altro gruppo o anomala nel gruppo). Passa sopra un pallino per sapere quale prova è, clic per aprirla, escluderla o trovarla nella lista.</div>`:`<div class="empty">Definisci i due gruppi: servono prove valide in entrambi.</div>`;
+    <div class="hint" style="padding:8px 14px">Ordinati per separazione. Con poche prove i numeri sono indicativi: la soglia migliore va confermata con prove nuove. Pallini in alto = gruppo A, in basso = gruppo B, tratteggio = soglia migliore, <b>anello</b> = prova fuori dal suo gruppo (dalla parte dell'altro gruppo o anomala nel gruppo). Passa sopra un pallino per sapere quale prova è, clic per aprirla, escluderla o trovarla nella lista.</div>`:`<div class="empty">${a.length&&b.length?"Le prove dei due gruppi non hanno parametri calcolati: apri il «perché» di una prova per vedere cosa manca.":`Gruppo A: ${a.length} prove · Gruppo B: ${b.length} prove. Un gruppo vuoto non si confronta.${anBase().length?` Nessuna delle ${anBase().length} prove corrisponde ai criteri del gruppo vuoto (${[!a.length&&"A: "+anDesc(AN.g.a),!b.length&&"B: "+anDesc(AN.g.b)].filter(Boolean).map(esc).join(" · ")})${[a,b].some(x=>!x.length)&&[AN.g.a,AN.g.b].some(g=>g.configurazione)?": lo schermo verificato si imposta nel «perché» di ogni prova":""}.`:" Nessuna prova passa i filtri della campagna: togli «solo prove valide» o cambia luogo e sequenza."}`}</div>`;
   AN.res=res;$$("#anTab canvas").forEach(cv=>anStrip(cv,res[+cv.dataset.an]));AN.out=anOutCalc(res);
   $("#anList").innerHTML=anBase().map(r=>{const ia=anMatch(r,AN.g.a),ib=anMatch(r,AN.g.b),x=r.esclusa==="si";
     return `<div class="${x&&!AN.all?"x":""}" data-anx="${esc(r.file)}" title="${x?"esclusa: "+esc(r.esclusa_motivo||"nessun motivo")+" · clic per reincluderla":"clic per escluderla dalle analisi"}"><span>${ia?'<b class="ga">A</b>':""}${ib?'<b class="gb">B</b>':""}</span><span>${esc(r.data_ora)} · …${esc((r.cuid||"").slice(-5))} · ${anTipo(r)==="taratura"?"taratura":esc(r.configurazione)} · ${esc(r.luogo||"")}${r.temp_esterna?` ${esc(r.temp_esterna)} °C`:""}</span><span class="hint">Ī ${fv(r.I_medio)} <span class="badge ${ESITO_CLS[r.esito]||""}">${esc(r.esito||"")}</span>${r.forzata==="si"?` <span class="fz" title="era non valida per: ${esc(r.forzata_motivi)}${r.forzata_nota?" · nota: "+esc(r.forzata_nota):""}">⚠ forzata</span>`:""}${x?` <span class="hint">esclusa${r.esclusa_motivo?": "+esc(r.esclusa_motivo):""}</span>`:""} ${pqBtn(r.file)}</span></div>`}).join("")||`<div class="hint">Nessuna prova</div>`;
@@ -2451,7 +2548,7 @@ async function upArchives(input,after){const fs=[...input.files];input.value="";
 /* --- blocco comune: cosa, quando, precondizioni --- */
 function planRender(pf,c){
   $(`#${pf}Plan`).innerHTML=`<div class="row" style="align-items:start;gap:24px">
-    <div><div class="hint" style="margin-bottom:4px"><b>Sequenze</b> (in quest'ordine) <span title="Nuove sequenze: Prova → Avanzate → Sequenze (Nuova o Importa file seq_*.conf)">ⓘ</span></div>${LB.seqs.map(s=>`<label class="row" style="gap:6px"><input type="checkbox" data-seq="${esc(s.nome)}" ${c.sequenze.includes(s.nome)?"checked":""}> ${esc(s.nome)} <span class="hint">${hm(s.durata)}</span></label>`).join("")}</div>
+    <div><div class="hint" style="margin-bottom:4px"><b>Sequenze</b> (in quest'ordine) <span title="Nuove sequenze: Prove → Avanzate → Sequenze (Nuova o Importa file seq_*.conf)">ⓘ</span></div>${LB.seqs.map(s=>`<label class="row" style="gap:6px"><input type="checkbox" data-seq="${esc(s.nome)}" ${c.sequenze.includes(s.nome)?"checked":""}> ${esc(s.nome)} <span class="hint">${hm(s.durata)}</span></label>`).join("")}</div>
     <div style="display:grid;gap:6px"><div class="hint"><b>Quando</b></div>
       <label class="row" style="gap:6px"><input type="radio" name="${pf}Q" value="subito" ${c.quando==="subito"?"checked":""}> subito, una volta</label>
       <label class="row" style="gap:6px"><input type="radio" name="${pf}Q" value="una" ${c.quando==="una"?"checked":""}> una volta alle <input type="time" data-k="ora" value="${c.ora}" style="width:110px"></label>
@@ -2483,7 +2580,7 @@ function planTimes(c){const seqs=c.sequenze.map(n=>LB.seqs.find(s=>s.nome===n)).
   rows.push(`<tr><td><b>${incerto?"~":""}${f(t)}</b></td><td></td><td><b>fine</b>${c.quando==="ogni"?` (prima notte; poi ogni notte per ${c.giorni})`:""}</td><td></td></tr>`);
   if(c.quando==="ore"&&c.volte>1){const rip=[];for(let i=1;i<Math.min(c.volte,12);i++){const d=new Date(t0.getTime()+i*c.ogni_ore*3600000);rip.push(d.toLocaleString("it-IT",{weekday:"short",hour:"2-digit",minute:"2-digit"}))}
     rows.push(`<tr><td colspan="4" class="hint">Ripetizioni (stesso schema): ${rip.join(" · ")}${c.volte>12?` … (${c.volte} in tutto)`:""}</td></tr>`)}
-  return `<details open style="margin-top:6px"><summary class="hint" style="cursor:pointer"><b>Orari previsti</b>${c.quando==="subito"||(c.quando==="ore"&&!c.ore_dalle)?" (se avvii adesso)":""}${incerto?" · ~ = più tardi se la base tarda a stabilizzarsi":""}</summary>
+  return `<details style="margin-top:6px"><summary class="hint" style="cursor:pointer"><b>Orari previsti</b>${c.quando==="subito"||(c.quando==="ore"&&!c.ore_dalle)?" (se avvii adesso)":""}${incerto?" · ~ = più tardi se la base tarda a stabilizzarsi":""}</summary>
     <table class="dsst" style="margin-top:6px;max-width:640px"><thead><tr><th>Ora</th><th>Sequenza</th><th>Passo</th><th class="num">Durata</th></tr></thead><tbody>${rows.join("")}</tbody></table></details>`}
 function planHint(c){if(!c.sequenze.length)return "Scegli almeno una sequenza.";
   const t=c.sequenze.reduce((a,s)=>a+durSeq(s),0)*(c.ridotti?c.scala:1),q=c.quando==="subito"?"Parte subito, una volta":c.quando==="una"?`Parte alle ${c.ora}, una volta`:c.quando==="ore"?`Parte ${c.ore_dalle?"alle "+c.ora:"subito"} e si ripete ogni ${dec(c.ogni_ore)} ore, ${c.volte} volte`:`Parte ogni notte alle ${c.ora} per ${c.giorni} notti`;
@@ -2520,7 +2617,7 @@ function runTable(r,body,title,card){$(card).hidden=false;const v=Object.entries
   $(title).innerHTML=`${esc(r.package.name)} · <span class="ok">${c("ok")} ok</span>${c("errore")?` · <span class="err">${c("errore")} errori</span>`:""}${c("in corso")+c("in coda")?` · <span class="warn">${c("in corso")+c("in coda")} in corso</span>`:""}`;
   $(body).innerHTML=v.map(([sid,x])=>{const s=st[sid];return `<tr class="res" data-sid="${sid}"><td><b style="font-weight:600">${esc(x.name)}</b></td><td class="s-${x.state.replace(" ",".")}">${esc(x.state)}<div class="hint">${esc(x.step||"")}</div></td><td>${x.state==="in corso"||x.state==="in coda"?`<span class="hint">lettura…</span>`:stBadge(s)}</td><td style="font:12px var(--mono)">${esc(x.error||"")}</td></tr>`+(DS.open.has("sc"+sid)?`<tr class="out"><td colspan="4"><pre class="term">${esc(x.log.join("\n"))}</pre></td></tr>`:"")}).join("")}
 function runToggle(e,poll){const tr=e.target.closest("tr.res");if(!tr)return;const k="sc"+tr.dataset.sid;DS.open.has(k)?DS.open.delete(k):DS.open.add(k);poll()}
-async function scAct(pg,action,ask,ids){if(!ids.length)return pg==="lab"?toast("Seleziona le colonnine a sinistra",true):undefined;
+async function scAct(pg,action,ask,ids){if(!ids.length)return pg==="lab"&&LB.src!=="lista"?toast("Seleziona le colonnine a sinistra",true):undefined;
   const names=ids.map(i=>(byId(i)||{}).name).join(", ");
   if(action==="programma"){toast("Controllo se sulle colonnine c'è già una prova…");let busy=[];
     try{busy=(await api("/api/sc/precheck",{pagina:pg,station_ids:ids})).colonnine.filter(x=>x.occupata)}catch(e){}
@@ -2534,23 +2631,71 @@ async function scAct(pg,action,ask,ids){if(!ids.length)return pg==="lab"?toast("
 async function lbLoad(){try{const d=await api("/api/sc/lab");LB.cfg=d.cfg;LB.seqs=d.sequenze;LB.prove=d.prove;LB.stato=d.stato||{};
   $("#lbContFiles").innerHTML=(d.continua||[]).length?`<b>Acquisizione continua</b> (raccolta con «Raccogli e valuta»): `+d.continua.slice(0,30).map(x=>`${esc(x.cuid)} ${esc(x.giorno.slice(6,8)+"/"+x.giorno.slice(4,6))} ${scLink(x.dir,x.file,"CSV")} <span class="hint">${x.kb} kB</span>`).join(" · "):"";MS.so=d.soglie;$("#soFile").textContent=d.file_soglie;
   $("#lbScript").textContent=d.script?`prova_schermo.sh ${d.script}`:"ATTENZIONE: "+(d.script_err||"prova_schermo.sh mancante accanto a server.py");
+  if(!LB.src){let v="sx";try{v=localStorage.getItem("pd-lbsrc")||"sx"}catch(e){}lbSrcSet(v)}if(LB.src==="lista")msLoad();
   lbForm();lbSel();sqeList();soForm();lbResults();const live=d.runs.find(r=>!r.done);if(live&&!LB.run){LB.run=live.id;lbPoll()}monFetch("lab",false)}catch(e){fail(e)}}
-function lbSel(){const n=selected();$("#lbSel").innerHTML=n.length?`<b>Colonnine:</b> ${esc(n.map(s=>s.name).join(", "))}`:`<span class="warn">Seleziona le colonnine nella colonna a sinistra.</span>`}
+function lbSrcSet(v){LB.src=v==="lista"?"lista":"sx";try{localStorage.setItem("pd-lbsrc",LB.src)}catch(e){}
+  $$('input[name="lbSrc"]').forEach(r=>r.checked=r.value===LB.src);$("#lbLista").hidden=LB.src!=="lista";if(LB.src==="lista"&&!MS.cfg)msLoad();lbSel()}
+function lbSel(){if(LB.src==="lista"){const R=MS.rows||[],sp=R.filter(r=>MS.sel.has(r.seriale)),ok=sp.filter(r=>r.station_id);
+    $("#lbSel").innerHTML=!R.length?`<span class="warn">Lista seriali vuota: aggiungili qui sotto (incolla, CSV di anagrafica o «Aggiungi le selezionate a sinistra»).</span>`
+      :`<b>${ok.length}</b> righe spuntate collegate a una colonnina${sp.length-ok.length?` · <span class="warn">${sp.length-ok.length} spuntate ma non collegate (scegli la colonnina nella lista)</span>`:""} · ${R.length} seriali in lista`;return}
+  const n=selected();$("#lbSel").innerHTML=n.length?`<b>Colonnine:</b> ${esc(n.map(s=>s.name).join(", "))}`:`<span class="warn">Seleziona le colonnine nella colonna a sinistra.</span>`}
 function lbForm(){const c=LB.cfg;planRender("lb",c);partRender("lb");partSet("lb",c.partenza);$("#lbRid").checked=!!c.ridotti;$("#lbScala").value=dec(c.scala);$("#lbNome").value=c.nome;$("#lbPar").value=c.parallelo;$("#lbMonOn").checked=c.monitor!==false;$("#lbMonS").value=c.monitor_s||30;$("#lbHint").textContent=planHint(c);$("#lbTimes").innerHTML=planTimes(c)}
 function lbRead(){const c=planRead("lb",LB.cfg);Object.assign(c,{partenza:partGet("lb"),ridotti:$("#lbRid").checked,scala:nn($("#lbScala").value)||0.05,nome:$("#lbNome").value.trim()||"lab",parallelo:+$("#lbPar").value||5,monitor:$("#lbMonOn").checked,monitor_s:+$("#lbMonS").value||30});return c}
 $("#p-lab").addEventListener("change",e=>{if(!LB.cfg||e.target.closest("#sqeBody,#soReg,#lbFSeq,#lbFTest"))return;lbRead();if(e.target.closest("#lbPlan"))planRender("lb",LB.cfg);$("#lbHint").textContent=planHint(LB.cfg);$("#lbTimes").innerHTML=planTimes(LB.cfg)});
 async function lbSave(){const r=await api("/api/sc/config",{pagina:"lab",cfg:lbRead()});LB.cfg=r.cfg;lbForm()}
-const lbIds=()=>selected().map(s=>s.id);
+const lbIds=()=>LB.src==="lista"?msIds():selected().map(s=>s.id);
+$("#p-lab").addEventListener("change",e=>{if(e.target.name==="lbSrc")lbSrcSet(e.target.value)});
+$("#lbDiag").onclick=()=>scAct("lab","diagnosi","Diagnostica su {n} colonnine? Nessun comando: solo lettura per un paio di minuti.",lbIds());
 $("#lbProg").onclick=()=>{const c=lbRead();scAct("lab","programma",planHint(c)+"\n\nAvviare su {n} colonnine?",lbIds())};
-$("#lbStato").onclick=()=>{const ids=lbIds();if(!ids.length)return toast("Seleziona le colonnine a sinistra",true);toast("Stato: lettura della colonnina (solo lettura)…");monFetch("lab",true,ids)};
+$("#lbStato").onclick=()=>{const ids=lbIds();if(!ids.length)return LB.src==="lista"?undefined:toast("Seleziona le colonnine a sinistra",true);toast("Stato: lettura della colonnina (solo lettura)…");monFetch("lab",true,ids)};
 $("#lbVer").onclick=()=>scAct("lab","verifica","",lbIds());
 $("#lbCont").onclick=()=>{const c=lbRead();scAct("lab","continua",`Avviare solo l'acquisizione continua (un campione ogni ${c.continua_s} s per ${c.continua_ore} h, nessun comando) su {n} colonnine?\nLe prove eventualmente in corso non vengono toccate.`,lbIds())};
 $("#lbPulisci").onclick=()=>scAct("lab","pulisci","Fermare {n} colonnine? Annulla i piani e ferma le prove in corso (uscite spente, controllo termico riattivato).",lbIds());
 $("#lbRacc").onclick=()=>scAct("lab","raccogli","",lbIds());
 async function lbPoll(){clearTimeout(LB.timer);if(!LB.run)return;try{const r=await api("/api/dist/run/"+LB.run);
+  if(/testaux/.test(r.kind||"")&&(r.done||LB.taPending)){if(r.done){LB.taPending=false;taRender(r)}}
   if(r.done){const d=await api("/api/sc/lab");LB.prove=d.prove;LB.stato=d.stato||{};lbResults();if(r.camp_error)toast("Valutazione: "+r.camp_error,true);setTimeout(()=>monFetch("lab",false),2500)}
   runTable({...r,stato:LB.stato},"#lbRunBody","#lbRunTitle","#lbRunCard");if(!r.done)LB.timer=setTimeout(lbPoll,1500)}catch(e){fail(e)}}
 $("#lbRunBody").onclick=e=>runToggle(e,lbPoll);
+// ---------------- Test PS4GAUX
+const TA_TIPI=[["letto","letto (c'è un valore)"],["varia","varia (non è fermo)"],["uguale","uguale a"],["tra","tra minimo e massimo"]];
+function taRow(x){return `<tr><td><input type="checkbox" class="taOn" ${x.on!==false?"checked":""}></td><td><input class="taNm" list="taList" value="${esc(x.nome||"")}" style="width:220px" spellcheck="false"></td>
+  <td><select class="taTy" style="width:auto">${TA_TIPI.map(([v,l])=>`<option value="${v}" ${x.tipo===v?"selected":""}>${l}</option>`).join("")}</select></td>
+  <td class="row" style="gap:4px"><input class="taA" value="${esc(x.a||"")}" style="width:${x.tipo==="tra"?70:230}px" placeholder="${x.tipo==="uguale"?"es. CONNECTED|1":x.tipo==="tra"?"min":""}" ${x.tipo==="uguale"||x.tipo==="tra"?"":"hidden"}><input class="taB" value="${esc(x.b||"")}" style="width:70px" placeholder="max" ${x.tipo==="tra"?"":"hidden"}></td>
+  <td><button type="button" class="btn taDel" style="padding:2px 8px">✕</button></td></tr>`}
+function taRead(){return{fermi_on:$("#taFermiOn").checked,fermi:$("#taFermi").value.trim(),secondi:+$("#taSec").value||180,completo:$('input[name="taLiv"]:checked')?.value==="completo",heat_min:nn($("#taHeat").value)??0.2,
+  params:[...$$("#taRows tr")].map(tr=>({on:tr.querySelector(".taOn").checked,nome:tr.querySelector(".taNm").value.trim(),tipo:tr.querySelector(".taTy").value,a:tr.querySelector(".taA").value.trim(),b:tr.querySelector(".taB").value.trim()})).filter(x=>x.nome)}}
+function taOpen(){const t=(LB.cfg&&LB.cfg.testaux)||{};$("#taSec").value=t.secondi||180;$("#taFermiOn").checked=t.fermi_on!==false;$("#taFermi").value=t.fermi||"AUX TEMPERATURE, AUX LEDS CURRENT, AUX SUPPLY 12V, AUX SUPPLY 5V, AUX LUX";$("#taHeat").value=dec(t.heat_min??0.2);
+  $$('input[name="taLiv"]').forEach(r=>r.checked=r.value===(t.completo?"completo":"rapido"));$("#taRows").innerHTML=(t.params||[]).map(taRow).join("");$("#dTa").showModal()}
+$("#lbTa").onclick=()=>{if(!lbIds().length)return;taOpen()};
+$("#taAdd").onclick=()=>{$("#taRows").insertAdjacentHTML("beforeend",taRow({on:true,tipo:"letto"}))};
+$("#taRows").addEventListener("click",e=>{if(e.target.classList.contains("taDel"))e.target.closest("tr").remove()});
+$("#taRows").addEventListener("change",e=>{if(!e.target.classList.contains("taTy"))return;const tr=e.target.closest("tr"),x={on:tr.querySelector(".taOn").checked,nome:tr.querySelector(".taNm").value,tipo:e.target.value,a:tr.querySelector(".taA").value,b:tr.querySelector(".taB").value};tr.outerHTML=taRow(x)});
+$("#fTa").addEventListener("submit",async e=>{if(e.submitter?.value!=="ok")return;e.preventDefault();const t=taRead();if(!t.params.some(x=>x.on)&&!t.fermi_on)return toast("Spunta almeno un parametro o il controllo dei dati fermi",true);
+  const ids=lbIds();if(!ids.length)return;
+  if(t.completo&&!confirm(`Test COMPLETO su ${ids.length} colonnine: accende ventola (60 s) e riscaldatore (90 s), poi rimette tutto com'era.\nNon parte dove c'è una prova in corso.\n\nProcedere?`))return;
+  LB.cfg.testaux=t;$("#dTa").close();LB.taPending=true;await scAct("lab","testaux","",ids)});
+$("#taNomi").onclick=async()=>{const ids=lbIds();if(!ids.length)return toast("Scegli prima le colonnine in Prove",true);$("#taNomiInfo").textContent="Lettura della pagina web della colonnina…";
+  try{await lbSave();const r=await api("/api/sc/action",{pagina:"lab",action:"pagina",station_ids:[ids[0]]});const t0=Date.now();
+    const poll=async()=>{const d=await api("/api/dist/run/"+r.id);if(!d.done&&Date.now()-t0<90000)return setTimeout(poll,1200);
+      const st=Object.values(d.stations||{})[0]||{},L=(st.log||[]).map(l=>l.replace(/^\S+\s+/,"").trim()).filter(l=>l.startsWith("PAGINA;")).map(l=>l.slice(7));
+      if(!L.length){$("#taNomiInfo").textContent="Pagina non letta: "+(st.last||st.state||"nessuna risposta");return}
+      $("#taList").innerHTML=[...new Set(L)].map(n=>`<option value="${esc(n)}">`).join("");
+      $("#taNomiInfo").innerHTML=`<b>Voci lette da ${esc(st.name||"")}</b> (nome, poi il suo valore): `+L.map(esc).join(" · ")+`<br>Ora scrivendo nel campo «Nome» compaiono i suggerimenti.`};poll()}catch(err){$("#taNomiInfo").textContent="";fail(err)}};
+$("#lbTaHide").onclick=()=>{$("#lbTaCard").hidden=true};
+document.addEventListener("click",e=>{const b=e.target.closest("[data-rep]");if(!b)return;window.open("/api/report?tipo="+b.dataset.rep+"&formato=html","_blank")});
+function taRender(r){const rows=Object.values(r.stations||{}).map(st=>{const L=(st.log||[]).map(l=>l.replace(/^\S+\s+/,"").trim());
+    const P=L.filter(l=>l.startsWith("TESTAUX_P;")).map(l=>l.split(";")),G=L.find(l=>l.startsWith("TESTAUX_G;")),F=L.filter(l=>l.startsWith("TESTAUX_F;")).map(l=>l.split(";")),C=L.filter(l=>l.startsWith("TESTAUX_C;")).map(l=>l.split(";")),
+      E=L.find(l=>l.startsWith("TESTAUX;")),R=L.find(l=>l.startsWith("TESTAUX_RIPRISTINO;"));
+    const es=E?E.split(";")[2]:"non eseguito",mot=E?E.split(";").slice(3).join(";").replace(/_/g," "):(st.last||st.state||"");
+    const tipo={letto:"letto",varia:"varia",uguale:"uguale a",tra:"tra"};
+    return `<div style="border:1px solid var(--line);border-radius:8px;padding:10px 12px"><div class="row"><b>${esc(st.name)}</b><span class="badge ${es==="OK"?"ok":"ko"}">PS4GAUX ${esc(es)}</span><span class="hint">${esc(mot)}</span></div>
+      ${G?(g=>`<div style="margin-top:6px"><b>Dati fermi:</b> <span class="badge ${g[2]==="OK"?"ok":g[2]==="KO"?"ko":"wait"}">${g[2]==="ASSENTE"?"non verificabile":g[2]==="KO"?"FERMI":"aggiornati"}</span> <span class="hint">${esc(g.slice(5).join(";"))}</span></div>`)(G.split(";")):""}
+      ${P.length?`<table class="antab" style="margin-top:6px"><thead><tr><th>Parametro</th><th>Controllo</th><th>Esito</th><th class="num">Letto</th><th class="num">min – max</th><th>Ultimo valore</th><th>Note</th></tr></thead><tbody>${P.map(p=>`<tr><td>${esc(p[1])}</td><td>${esc(tipo[p[2]]||p[2])} ${esc(p[3]||"")}</td><td><span class="badge ${p[4]==="OK"?"ok":p[4]==="KO"?"ko":"wait"}">${p[4]==="ASSENTE"?"non trovato":esc(p[4])}</span></td><td class="num">${esc(p[6])}/${esc(p[5])}</td><td class="num">${p[7]!==""?esc(p[7])+" – "+esc(p[8]):""}</td><td>${esc(p[10]||"")}</td><td class="hint">${esc(p[11]||"")}</td></tr>`).join("")}</tbody></table>`:""}
+      ${F.length?`<table class="antab" style="margin-top:6px"><thead><tr><th>Fase</th><th class="num">AUX inizio → fine</th><th class="num">Δ AUX</th><th>Riscaldatore letto acceso</th><th>Ventola letta accesa</th></tr></thead><tbody>${F.map(f=>`<tr><td><b>${esc(f[1])}</b></td><td class="num">${esc(f[2])} → ${esc(f[3])} °C</td><td class="num">${esc(f[4])} °C</td><td>${f[5]==="0"?'<span class="hint">non letto</span>':esc(f[6])+" su "+esc(f[5])+" letture"}</td><td>${f[7]==="0"?'<span class="hint">non letto</span>':esc(f[8])+" su "+esc(f[7])+" letture"}</td></tr>`).join("")}</tbody></table>`:""}
+      ${C.map(c=>`<div class="warn">${esc(c.slice(1).join(": "))}</div>`).join("")}${R?`<div class="hint">Ripristino: ${esc(R.split(";").slice(1).join(" · "))}</div>`:""}</div>`}).join("");
+  $("#lbTaBody").innerHTML=rows||'<div class="empty">Nessun risultato</div>';$("#lbTaWhen").textContent=new Date().toLocaleString("it-IT");$("#lbTaCard").hidden=false}
+
 $("#lbUp").onchange=e=>upArchives(e.target,lbLoad);
 $("#lbExp").onclick=()=>{location.href="/api/sc/lab/export"};
 $("#lbRe").onclick=async()=>{try{await soSaveQuiet();const r=await api("/api/sc/reevaluate",{});toast(`${r.n} prove rivalutate`);lbLoad();if(MS.cfg)msLoad()}catch(e){fail(e)}};
@@ -2618,6 +2763,7 @@ function msTable(){const R=MS.rows,n=k=>R.filter(x=>(x.esito||"").startsWith(k))
     <td class="num">${fx(i.I)}</td><td class="num">${fx(i.IA)}</td><td class="num">${fx(i.tau,0)}</td><td class="num">${fx(i.R)}</td><td class="num">${fx(i.rimbalzo,0)}</td><td class="num">${fx(i.In)}</td><td class="num">${fx(i.Q)}</td><td class="num">${fx(p.Text,1)}</td><td>${dati(p)}</td>
     <td><select data-vk="stato" style="width:auto">${["","attaccato","staccato","colla che cede","ignoto"].map(o=>`<option ${o===(v.stato||"")?"selected":""} value="${o}">${o||"—"}</option>`).join("")}</select>
       <input data-vk="data" type="date" value="${esc(v.data||"")}" style="width:130px"><input data-vk="fonte" value="${esc(v.fonte||"")}" placeholder="fonte (es. WO)" style="width:110px"></td></tr>`}).join("")||`<tr><td colspan="19" class="empty">Lista vuota: incolla i seriali qui sopra o aggiungi le colonnine selezionate a sinistra.</td></tr>`}
+{const f=msTable;msTable=function(){f();if(LB.cfg)lbSel()}}
 $("#msBody").addEventListener("change",async e=>{const tr=e.target.closest("tr[data-s]");if(!tr)return;const s=tr.dataset.s;
   if(e.target.dataset.ck!==undefined){e.target.checked?MS.sel.add(s):MS.sel.delete(s);return msTable()}
   if(e.target.dataset.link!==undefined){try{const d=await api("/api/sc/link",{items:[{seriale:s,station_id:e.target.value}]});MS.rows=d.colonnine;msTable();toast("Collegamento salvato")}catch(err){fail(err)}return}
@@ -2656,6 +2802,8 @@ function soForm(){const so=MS.so,seqs=Object.keys(so.regole);if(!seqs.includes(M
   const mb=so.metodo_B||{};$("#soBn").value=mb.rif_min??3;$("#soBa").value=dec(mb.q_attaccato??1.3);$("#soBs").value=dec(mb.q_staccato??1.8);
   $("#soNt").value=so.validita.notte||"aperto";$("#soNtA").value=so.validita.notte_dalle||"19:00";$("#soNtB").value=so.validita.notte_alle||"06:00";$("#soBt").value=dec(so.validita.base_tol??0.3);$("#soBm").value=so.validita.base_min??30;$("#soFw").value=(so.frastagliatura||{}).finestra_s??120;
   const v=so.validita;$("#soLed").value=dec(v.led_max_A);$("#soLedV").value=dec(v.led_var_max_A??0.1);$("#soUser").value=v.user_ok;$("#soDer").value=dec(v.deriva_max);$("#soC").value=dec(v.C_max);$("#soTol").value=v.tolleranza_s;
+  {const sem=(so.semplice||{}).attivo!==false;$("#soOld").hidden=sem;$("#soSemNote").hidden=!sem;
+   $("#soRetro").innerHTML=(so.semplice||{}).retro===false?"<b>Le modifiche valgono solo per le prove nuove</b>: le prove già fatte tengono il loro esito (impostazione «applica le regole anche alle prove già fatte» in Schermi).":"Le modifiche valgono anche per le prove già fatte (si cambia in Schermi: «applica le regole anche alle prove già fatte»)."}
   const g=so.diagnostica;$("#soDm").value=g.minuti;$("#soDp").value=g.ping_ko_min_pct;$("#soDf").value=g.aux_fault_min_pct;$("#soDx").checked=!!g.aux_fermi;$("#soMet").checked=!!so.meteo.attivo}
 function soRead(){const so=MS.so,r={};$$("#soReg [data-so]").forEach(i=>{if(i.value.trim()!=="")r[i.dataset.so]=nn(i.value)});so.regole[MS.soSeq]=r;
   so.esito={staccato_min_condizioni:+$("#soMinV").value||3,min_calcolabili:+$("#soMinC").value||3,sospetto_min:+$("#soSusV").value||1,conferma_notti:+$("#soNotti").value||2,margine_pct:nn($("#soMarg").value)??10};
@@ -2663,6 +2811,7 @@ function soRead(){const so=MS.so,r={};$$("#soReg [data-so]").forEach(i=>{if(i.va
   so.validita={led_max_A:nn($("#soLed").value),led_var_max_A:nn($("#soLedV").value)||0.1,user_ok:$("#soUser").value.trim(),deriva_max:nn($("#soDer").value),C_max:nn($("#soC").value),tolleranza_s:nn($("#soTol").value),
     notte:$("#soNt").value,notte_dalle:$("#soNtA").value.trim()||"19:00",notte_alle:$("#soNtB").value.trim()||"06:00",base_tol:nn($("#soBt").value)||0.3,base_min:+$("#soBm").value||30};
   so.diagnostica={minuti:+$("#soDm").value||2,ping_ko_min_pct:nn($("#soDp").value),aux_fault_min_pct:nn($("#soDf").value),aux_fermi:$("#soDx").checked};so.meteo={attivo:$("#soMet").checked};return so}
+$("#soGoSch").onclick=e=>{e.preventDefault();$('nav.tabs button[data-t="sch"]').click()};
 async function soSaveQuiet(){const r=await api("/api/sc/soglie",{soglie:soRead()});MS.so=r.soglie;soForm()}
 $("#soSave").onclick=async()=>{try{await soSaveQuiet();toast("Soglie salvate: premi «Rivaluta» per applicarle alle prove già raccolte")}catch(e){fail(e)}};
 $("#soSeq").onchange=e=>{soRead();MS.soSeq=e.target.value;soForm()};
@@ -2735,8 +2884,8 @@ function pqHTML(d,edit){const l0=d.livello0||{};const pr=d.fonte==="Profilo term
     <h4>Livello 0 (diagnostica)</h4>${l0.eseguito?`<table><thead><tr><th>controllo</th><th>valore</th><th>regola</th><th></th></tr></thead><tbody>${l0.controlli.map(c=>`<tr><td>${esc(c.nome)}</td><td>${esc(c.valore)}</td><td>${esc(c.regola)}</td><td>${c.scattato===true?`<span class="n">scattato</span>`:c.scattato===false?`<span class="y">ok</span>`:`<span class="q">–</span>`}</td></tr>`).join("")}</tbody></table><div class="hint">diagnostica del ${esc(l0.data||"")}</div>`:`<div class="hint">${esc(l0.testo||"")}</div>`}
     <h4>Validità</h4><table><thead><tr><th>condizione</th><th>valore</th><th>richiesto</th><th></th></tr></thead><tbody>${(d.validita||[]).map(c=>`<tr><td>${esc(c.nome)}</td><td>${esc(c.valore)}</td><td>${esc(c.regola)}</td><td>${c.forzata?`<span class="fz">✗ ignorata (forzata)</span>`:pqOk(c.ok)}</td></tr>`).join("")}</tbody></table>
     <div class="hint">✓ rispettata · ✗ manca (prova non valida) · – non verificabile o non richiesta</div>
-    ${d.metodo?`<h4>Metodo: ${d.metodo==="A"?"A (soglie fisse)":"A (soglie fisse) + B (riferimento della colonnina)"}</h4><div>${esc(d.metodo_perche)}</div>${d.QB!=null?`<div>Ī/I₀ = <b>${pqV(d.QB)}</b> (I₀ ${pqV(d.I0)} °C/min) → B: <b>${esc(d.esito_B)}</b></div>`:""}`:""}
-    ${(d.condizioni||[]).length?`<h4>Condizioni di distacco (metodo A): ${d.n_vere} vere su ${d.n_calc} calcolabili → ${esc(d.esito_A)}</h4><table><thead><tr><th>indicatore</th><th class="num">valore</th><th>verso</th><th class="num">soglia</th><th></th><th></th></tr></thead><tbody>${d.condizioni.map(c=>`<tr><td>${esc(c.condizione)}</td><td class="num">${pqV(c.valore)}</td><td>${esc(c.verso)}</td><td class="num">${pqV(c.soglia)}</td><td>${pqOk(c.vera)}</td><td class="hint">${c.nota?esc(c.nota):c.decisiva?`<span class="warn">⚠ entro la tolleranza e decisiva</span>`:c.vicina?"vicina alla soglia":""}</td></tr>`).join("")}</tbody></table>`:""}
+    ${d.metodo?`<h4>Metodo: ${d.metodo==="A"?"A (soglie fisse)":d.metodo==="A + B"?"A (soglie fisse) + B (riferimento della colonnina)":esc(d.metodo)}</h4><div>${esc(d.metodo_perche)}</div>${d.QB!=null?`<div>Ī/I₀ = <b>${pqV(d.QB)}</b> (I₀ ${pqV(d.I0)} °C/min) → B: <b>${esc(d.esito_B)}</b></div>`:""}`:""}
+    ${(d.condizioni||[]).length?`<h4>${/semplice/.test(d.metodo||"")?`Regola semplice (OR): ${d.n_vere} vere su ${d.n_calc} calcolate → ${d.n_vere?"staccato":d.n_calc?"attaccato":"solo indicatori"}`:`Condizioni di distacco (metodo A): ${d.n_vere} vere su ${d.n_calc} calcolabili → ${esc(d.esito_A)}`}</h4><table><thead><tr><th>indicatore</th><th class="num">valore</th><th>verso</th><th class="num">soglia</th><th></th><th></th></tr></thead><tbody>${d.condizioni.map(c=>`<tr><td>${esc(c.condizione)}</td><td class="num">${pqV(c.valore)}</td><td>${esc(c.verso)}</td><td class="num">${pqV(c.soglia)}</td><td>${pqOk(c.vera)}</td><td class="hint">${c.nota?esc(c.nota):c.decisiva?`<span class="warn">⚠ entro la tolleranza e decisiva</span>`:c.vicina?"vicina alla soglia":""}</td></tr>`).join("")}</tbody></table>`:""}
     <h4>Frastagliatura (deviazione standard di AUX − media mobile centrata)</h4><table><tbody><tr>${(d.frastagliatura||[]).map(f=>`<td>${esc({base:"attesa base",rif:"riferimento",carica:"carica",ventola:"ventola",recupero:"recupero"}[f.fase])}: <b>${pqV(f.valore,4)}</b> °C</td>`).join("")}</tr></tbody></table>
     ${(d.avvisi||[]).length?`<div class="warn">${d.avvisi.map(esc).join("; ")}</div>`:""}`}
 $("#pqClose").onclick=()=>$("#dPerche").close();
@@ -2860,14 +3009,60 @@ $("#lbMonOn").onchange=()=>monCfgSave("lab");$("#lbMonS").onchange=()=>monCfgSav
 $("#lbMonNow").onclick=()=>{toast("Lettura della colonnina (solo lettura)…");monFetch("lab",true)};
 $("#msMonNow").onclick=()=>{toast("Lettura delle colonnine (solo lettura)…");monFetch("mass",true)};
 /* ---------- schede ---------- */
-$$("nav.tabs button").forEach(b=>b.onclick=()=>{
+// ---------------- Schermi: regola semplice (OR) e stato di ogni colonnina
+const SCH={d:null,seq:""};
+const schCls=e=>/^staccato/.test(e)?"s-k":e==="attaccato"?"s-a":e==="taratura"?"s-t":e==="solo indicatori"?"s-i":"s-n";
+const schF=v=>v==null||!isFinite(v)?"–":(+(+v).toFixed(Math.abs(v)>=100?0:Math.abs(v)>=10?1:Math.abs(v)>=1?2:3)).toLocaleString("it-IT");
+async function schLoad(){try{SCH.d=await api("/api/schermi");if(!SCH.seq||!SCH.d.seqs.includes(SCH.seq))SCH.seq=SCH.d.seqs.find(q=>(SCH.d.cfg.seq[q]||[]).some(r=>r.on))||SCH.d.seqs[0]||"";schRender()}catch(e){fail(e)}}
+function schRender(){const d=SCH.d;if(!d)return;$("#schOn").checked=d.cfg.attivo;$("#schL0").checked=d.cfg.livello0;$("#schRetro").checked=d.cfg.retro!==false;schList();schRules()}
+function schList(){const d=SCH.d,q=$("#schQ").value.trim().toLowerCase(),ko=$("#schSoloKo").checked;
+  const L=d.colonnine.filter(c=>(!q||(c.cuid+" "+c.colonnina).toLowerCase().includes(q))&&(!ko||/^staccato/.test(c.stato)||c.discorde));
+  const n=x=>d.colonnine.filter(x).length;
+  $("#schSum").innerHTML=`${d.colonnine.length} colonnine · <b class="b-staccato">${n(c=>/^staccato/.test(c.stato))} staccate</b> · <span class="b-attaccato">${n(c=>c.stato==="attaccato")} attaccate</span> · ${n(c=>!/^staccato|^attaccato$/.test(c.stato))} senza esito${n(c=>c.discorde)?` · <b class="b-sospetto">${n(c=>c.discorde)} discordi</b> (esito diverso dallo schermo verificato)`:""}${d.cfg.attivo?"":` · <b class="b-sospetto">regola semplice spenta: esiti del motore dettagliato</b>`}`;
+  $("#schList").innerHTML=L.map(c=>`<tr class="${/^staccato/.test(c.stato)?"schko":""}"><td><b style="font:12px var(--mono)">${esc(c.cuid)}</b><div class="hint">${esc(c.colonnina||"")}</div></td>
+    <td>${c.stato_file?`<a href="#" data-pq="${esc(c.stato_file)}"><span class="badge ${ESITO_CLS[c.stato]||""}">${esc(c.stato)}</span></a>`:`<span class="hint">${esc(c.stato)}</span>`}<div class="hint">${esc(c.stato_data)}${c.stato_seq?" · "+esc(c.stato_seq):""}</div></td>
+    <td class="hint"><div style="width:240px;white-space:normal">${c.motivo.length?esc(c.motivo.join(" · ")):(c.stato==="attaccato"?"nessuna condizione vera":"")}</div></td>
+    <td>${c.verificato?esc(c.verificato):'<span class="hint">—</span>'}${c.discorde?' <span class="badge wait" title="L\'esito dell\'ultima prova valida è diverso dallo schermo verificato a mano">⚠ discorde</span>':""}</td>
+    <td style="white-space:nowrap">${c.storico.map((h,i)=>`<span class="schd ${schCls(h.esito)} ${i===c.storico.length-1?"last":""}" data-pq="${esc(h.file)}" title="${esc(h.data+" · "+h.seq+" · "+h.esito+(h.motivo?" · "+h.motivo:""))}"></span>`).join("")}</td>
+    <td class="num">${c.n_dec}<div class="hint">${c.n_staccato} st. · ${c.n_attaccato} att.${c.n-c.n_dec?` · ${c.n-c.n_dec} altre`:""}</div></td></tr>`).join("")||`<tr><td colspan="6" class="hint">Nessuna colonnina${q||ko?" con questi filtri":": importa o raccogli delle prove"}.</td></tr>`}
+function schRules(){const d=SCH.d,sq=SCH.seq,st=d.stats[sq]||{},cur=d.cfg.seq[sq]||[];
+  $("#schSeqs").innerHTML=`<span class="hint">Sequenza:</span>`+d.seqs.map(q=>`<button class="btn ${q===sq?"primary":""}" data-schseq="${esc(q)}">${esc(q)}${(d.cfg.seq[q]||[]).some(r=>r.on)?` (${(d.cfg.seq[q]||[]).filter(r=>r.on).length})`:""}</button>`).join("");
+  const grpHead=g=>g==="fisso"?`<tr class="schgrp"><td colspan="6"><b>A soglia fissa</b> <span class="hint">· la stessa soglia per tutte le colonnine: funziona dalla prima prova, senza storia. Le soglie vengono dalle prove di laboratorio (schermo verificato).</span></td></tr>`
+    :`<tr class="schgrp"><td colspan="6"><b>Rispetto alla colonnina stessa</b> <span class="hint">· confronta la prova con la storia di <b>quella</b> colonnina: vede uno schermo che <b>cambia</b> (comincia a staccarsi), senza sapere com'era all'inizio. Ī/I₀ usa le tarature; gli altri le ultime <input id="schN" type="number" min="3" max="20" value="${d.cfg.storico_n||5}" style="width:52px"> prove valide (ne servono almeno 3).</span></td></tr>`;
+  const ord=[...d.indicatori.filter(i=>i.gruppo!=="relativo"),...d.indicatori.filter(i=>i.gruppo==="relativo")];
+  $("#schRules").innerHTML=ord.map((ix,i)=>(i===0||ix.gruppo!==ord[i-1].gruppo?grpHead(ix.gruppo):"")+(()=>{const r=cur.find(x=>x.ind===ix.k)||{},s=st[ix.k]||{},g=s.sugg,u=ix.unita?" "+ix.unita:"";
+    const rg=(a,cls,l)=>a?`<span class="${cls}">${l} ${schF(a[0])}–${schF(a[1])}${u} (${a[2]})</span>`:`<span class="hint">${l}: nessuna</span>`;
+    return `<tr data-k="${ix.k}"><td><input type="checkbox" class="schOnR" ${r.on?"checked":""}></td><td><b>${esc(ix.nome)}</b></td>
+    <td style="white-space:nowrap"><select class="schV" style="width:auto"><option value=">=" ${(r.verso||ix.verso)===">="?"selected":""}>≥</option><option value="<" ${(r.verso||ix.verso)==="<"?"selected":""}>&lt;</option></select>
+      <input class="schT" value="${r.soglia!=null?dec(r.soglia):""}" style="width:80px" placeholder="soglia">${esc(u)}</td>
+    <td>${rg(s.att,"b-attaccato","attaccato")}<br>${rg(s.sta,"b-staccato","staccato")}</td>
+    <td>${g?`${g.verso===">="?"≥":"<"} ${schF(g.soglia)}${u} · ${g.acc}%${g.separati?' <span class="badge ok">separati</span>':""} <button class="btn" data-schuse="${ix.k}" data-v="${g.verso}" data-t="${g.soglia}" style="padding:2px 8px">usa</button>`:'<span class="hint" title="Servono prove valide con «schermo verificato» attaccato e prove con staccato, nella stessa sequenza">— manca lo schermo verificato</span>'}</td>
+    <td class="num" title="prove valide della sequenza in cui il parametro è stato calcolato">${s.n_calc??0}/${s.n_prove??0}${s.n_prove&&!s.n_calc?' <span title="${esc(ix.serve)}">ⓘ</span>':""}</td></tr>`})()).join("");
+  $("#schServe").innerHTML=`<ul style="margin:0;padding-left:18px">${d.indicatori.map(ix=>`<li><b>${esc(ix.nome)}</b>: serve ${esc(ix.serve.replace("N prove","almeno "+d.rif_min+" prove"))}.</li>`).join("")}</ul>
+    <div style="margin-top:6px">Un parametro non calcolato non conta nella regola. Se nessuno dei parametri spuntati è calcolabile, l'esito è «solo indicatori». Il «perché» di ogni prova dice, per ogni parametro, cosa manca.</div>`;
+  schTxt()}
+function schRead(){return[...$$("#schRules tr[data-k]")].map(tr=>({ind:tr.dataset.k,on:tr.querySelector(".schOnR").checked,verso:tr.querySelector(".schV").value,soglia:tr.querySelector(".schT").value.trim()})).filter(r=>r.soglia!==""||r.on)}
+function schTxt(){const d=SCH.d,on=schRead().filter(r=>r.on),nm=Object.fromEntries(d.indicatori.map(i=>[i.k,i.nome]));
+  $("#schRuleTxt").innerHTML=on.length?`${esc(SCH.seq)}: staccato se ${on.map(r=>`<b>${esc(nm[r.ind])} ${r.verso===">="?"≥":"<"} ${esc(r.soglia||"?")}</b>`).join(" <i>oppure</i> ")}${$("#schL0").checked?" <i>oppure</i> <b>livello 0 scattato</b>":""}.`:`${esc(SCH.seq)}: nessun parametro spuntato → le prove di questa sequenza risultano «solo indicatori».`}
+$("#schRules").addEventListener("input",schTxt);$("#schRules").addEventListener("change",schTxt);$("#schL0").addEventListener("change",schTxt);
+$("#schRules").addEventListener("click",e=>{const b=e.target.closest("[data-schuse]");if(!b)return;const tr=b.closest("tr");tr.querySelector(".schV").value=b.dataset.v;tr.querySelector(".schT").value=dec(+(+b.dataset.t).toPrecision(3));tr.querySelector(".schOnR").checked=true;schTxt()});
+$("#schSeqs").addEventListener("click",e=>{const b=e.target.closest("[data-schseq]");if(!b)return;const cur=JSON.stringify(schRead()),sv=JSON.stringify((SCH.d.cfg.seq[SCH.seq]||[]).map(r=>({ind:r.ind,on:r.on,verso:r.verso,soglia:dec(r.soglia)})));
+  if(cur!==sv&&!confirm("Ci sono modifiche non salvate a questa sequenza: cambiare sequenza e perderle?"))return;SCH.seq=b.dataset.schseq;schRules()});
+$("#schSave").onclick=async()=>{try{SCH.d=await api("/api/schermi/regola",{attivo:$("#schOn").checked,livello0:$("#schL0").checked,retro:$("#schRetro").checked,storico_n:+($("#schN")?.value||5),seq:{[SCH.seq]:schRead()}});schRender();toast($("#schRetro").checked?"Regola salvata: tutte le prove sono state rivalutate":"Regola salvata: vale per le prove nuove, quelle già fatte tengono il loro esito")}catch(e){fail(e)}};
+$("#p-sch").addEventListener("click",e=>{const a=e.target.closest("[data-pq]");if(!a)return;e.preventDefault();openPerche(a.dataset.pq,schLoad)});
+$("#schQ").addEventListener("input",()=>SCH.d&&schList());$("#schSoloKo").addEventListener("change",()=>SCH.d&&schList());$("#schReload").onclick=schLoad;
+
+function navAdv(open){$("#navAdvBox").hidden=!open;$("#navAdv").textContent=open?"Avanzate ◂":"Avanzate ▸";try{localStorage.setItem("pd-adv",open?"1":"")}catch(e){}}
+$("#navAdv").onclick=e=>{e.preventDefault();const open=$("#navAdvBox").hidden;if(!open&&$("#navAdvBox button[aria-selected=true]"))$('nav.tabs button[data-t="lab"]').click();navAdv(open)};
+try{navAdv(localStorage.getItem("pd-adv")==="1")}catch(e){}
+$$("nav.tabs button").forEach(b=>b.onclick=()=>{if(b.classList.contains("adv")&&$("#navAdvBox").hidden)navAdv(true);
   $$("nav.tabs button").forEach(x=>x.setAttribute("aria-selected",x===b));
   $$("section.panel").forEach(p=>p.classList.toggle("on",p.id==="p-"+b.dataset.t));
-  if(b.dataset.t==="audit")loadAudit();if(b.dataset.t==="mon")pollMon();if(b.dataset.t==="aux"){axRenderForm();axPoll()}if(b.dataset.t==="seq")sqPoll();if(b.dataset.t==="prof"){pfRender();pfPoll();pfHist();pfStatus()}if(b.dataset.t==="pg")pgLoad();if(b.dataset.t==="an")anLoad();if(b.dataset.t==="co")coLoad();if(b.dataset.t==="dist"){dsLoad(true);dsPoll()}if(b.dataset.t==="lab")lbLoad();if(b.dataset.t==="mass")msLoad()
+  if(b.dataset.t==="audit")loadAudit();if(b.dataset.t==="mon")pollMon();if(b.dataset.t==="aux"){axRenderForm();axPoll()}if(b.dataset.t==="seq")sqPoll();if(b.dataset.t==="prof"){pfRender();pfPoll();pfHist();pfStatus()}if(b.dataset.t==="pg")pgLoad();if(b.dataset.t==="an")anLoad();if(b.dataset.t==="sch")schLoad();if(b.dataset.t==="co")coLoad();if(b.dataset.t==="dist"){dsLoad(true);dsPoll()}if(b.dataset.t==="lab")lbLoad();if(b.dataset.t==="mass")msLoad()
 });
 
-refresh().then(()=>{lbLoad();pollMon();api("/api/seq/runs").then(d=>{const n=d.runs.filter(r=>r.resumable).length;if(n)toast(`${n} sequenz${n===1?"a interrotta":"e interrotte"} alla chiusura: le trovi in Sequenze, con “Riprendi”`)}).catch(()=>{});
-    const pp=Object.keys(S.profile_pending||{}).length;if(pp)toast(`Attenzione: ${pp} colonnin${pp===1?"a":"e"} con controllo termico ancora disabilitato da una prova interrotta. Vai in Profilo termico → Ripristina ora`,true)}).catch(e=>{$("#hdrInfo").textContent="Server locale non raggiungibile: avvia server.py";fail(e)});
+refresh().then(()=>{lbLoad();pollMon();api("/api/seq/runs").then(d=>{const n=d.runs.filter(r=>r.resumable).length;if(n)toast(`${n} sequenz${n===1?"a interrotta":"e interrotte"} alla chiusura: le trovi in Avanzate → Sequenze di comandi AUX, con “Riprendi”`)}).catch(()=>{});
+    const pp=Object.keys(S.profile_pending||{}).length;if(pp)toast(`Attenzione: ${pp} colonnin${pp===1?"a":"e"} con controllo termico ancora disabilitato da una prova interrotta. Vai in Avanzate → Profilo termico → Ripristina ora`,true)}).catch(e=>{$("#hdrInfo").textContent="Server locale non raggiungibile: avvia server.py";fail(e)});
 </script>
 </body>
 </html>
