@@ -36,7 +36,7 @@ import paramiko
 PARAMIKO_VER = getattr(paramiko, "__version__", "?")
 
 APP_NAME = "PoleDesk"
-VERSION = "1.38.3"
+VERSION = "1.38.4"
 
 FROZEN = getattr(sys, "frozen", False)          # True quando gira come PoleDesk.exe
 UPDATED = os.environ.get("POLEDESK_UPDATED") == "1"
@@ -5738,6 +5738,8 @@ def schermi_view():
                 (att if g == "attaccato" else sta if g == "staccato" else []).append(v)
             st[k] = {"n_prove": n_tot, "n_calc": n_calc, "att": [min(att), max(att), len(att)] if att else None,
                      "sta": [min(sta), max(sta), len(sta)] if sta else None, "sugg": _sem_suggerisci(att, sta)}
+        st["_seq"] = {"n_valide": sum(1 for u in items if u["seq"] == sq and not u["test"] and u["d"]["esito_termico"] not in ("non valida", "interrotta", "non partita")),
+                      "n_senza": sum(1 for u in items if u["seq"] == sq and not u["test"] and u["d"]["esito"] == "solo indicatori")}
         stats[sq] = st
     by = {}
     for u in items:
@@ -5754,7 +5756,25 @@ def schermi_view():
         for u in us:
             e = u["d"]["esito"]
             cnt[e] = cnt.get(e, 0) + 1
-        col.append({"cuid": cu, "colonnina": last["colonnina"], "stato": stato,
+        perche_nessuno = ""
+        if not lv:
+            si = [u for u in us if u["d"]["esito"] == "solo indicatori"]
+            if si:
+                sq_si = []
+                for u in si:
+                    if u["seq"] not in sq_si:
+                        sq_si.append(u["seq"])
+                pz = []
+                for sq in sq_si:
+                    on = [r for r in (cfg["seq"].get(sq) or []) if r.get("on")]
+                    pz.append(f"{sq or '?'}: " + ("nessun parametro spuntato per questa sequenza" if not on
+                                                 else "i parametri spuntati non si calcolano su queste prove"))
+                perche_nessuno = f"{len(si)} prove valide ma senza decisione · " + " · ".join(pz)
+            elif not cfg["attivo"]:
+                perche_nessuno = "nessuna prova decisa dal motore dettagliato"
+            else:
+                perche_nessuno = f"nessuna prova valida ({len(us)} non valide, interrotte o di taratura)"
+        col.append({"cuid": cu, "colonnina": last["colonnina"], "stato": stato, "perche_nessuno": perche_nessuno,
                     "stato_data": datetime.fromtimestamp(lv["t"]).strftime("%d/%m/%Y %H:%M") if lv and lv["t"] else "",
                     "stato_file": lv["file"] if lv else "", "stato_seq": lv["seq"] if lv else "",
                     "motivo": [c["condizione"] + f" (valore {_fmt(c['valore'], 3)})" for c in lv["d"]["condizioni"] if c.get("vera")] if lv else [],
@@ -7274,7 +7294,7 @@ def sc_lab_export():
     return buf.getvalue()
 
 
-SCRIPT_MIN = "2.10.1"
+SCRIPT_MIN = "2.10.2"
 
 
 def _camp_candidates():

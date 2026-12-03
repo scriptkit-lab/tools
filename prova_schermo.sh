@@ -45,7 +45,7 @@
 #      e nessuna prova attiva, ripristina;
 #   5. soglie di sicurezza, ricarica, FAULT e pagina muta interrompono subito la prova.
 
-VERSIONE="2.10.1"
+VERSIONE="2.10.2"
 CONF="${CONF:-$(cd "$(dirname "$0")" 2>/dev/null && pwd)/prova_schermo.conf}"
 [ -f "$CONF" ] && . "$CONF"
 BASE="${DIR:-/home/root/test}"       # blocco, segnali e piano stanno qui anche se una sequenza sposta i dati altrove
@@ -417,7 +417,7 @@ case "$1" in
     TAF="$DIR/testaux/testaux_${CUID}_$TS.txt"; RUNLOG="$TAF"; TAV="$DIR/testaux/.valori_$$"; TAG="$DIR/testaux/.fermi_$$"; : > "$TAV"; : > "$TAG"
     ta() { echo "$*"; echo "$*" >> "$TAF"; }
     DUR=$(( ${2:-120} )); [ "$DUR" -lt 10 ] && DUR=10
-    ta "TESTAUX_INIZIO;$CUID;$(date '+%Y-%m-%d %H:%M:%S');lettura ${DUR} s${3:+; completo: ventola ${TA_FAN_S} s e riscaldatore ${TA_HEAT_S} s};script $VERSIONE"
+    ta "TESTAUX_INIZIO;$CUID;$(date '+%Y-%m-%d %H:%M:%S');lettura ${DUR} s${3:+; completo: riposo 30 s, riscaldatore ${TA_HEAT_S} s e ventola ${TA_FAN_S} s};script $VERSIONE"
     T1=$(now); N=0
     while [ "$(now)" -lt $((T1 + DUR)) ]; do
         read_page; N=$((N + 1))
@@ -470,7 +470,7 @@ case "$1" in
         else
             mkdir "$LOCK" && echo $$ > "$LOCK/pid"
             echo "$(date '+%Y-%m-%d %H:%M') $CUID testaux" > "$MARK"
-            ( trap '' HUP; sleep $((TA_FAN_S + TA_HEAT_S + 300))
+            ( trap '' HUP; sleep $((TA_FAN_S + TA_HEAT_S + 600))
               grep -q testaux "$MARK" 2>/dev/null || exit 0          # test già chiuso: nessun intervento
               printf '07;00;00;01;00;01\n' > "$CMD"; sleep 3; printf '05;00;TempContEn;1\n' > "$CMD"
               echo "$(date '+%Y-%m-%d %H:%M:%S') guardiano del test PS4GAUX: ripristino" >> "$GLOG" ) </dev/null >/dev/null 2>&1 &
@@ -481,7 +481,10 @@ case "$1" in
             v=$(tc_read)
             if [ -n "$v" ] && [ "$v" != 0 ]; then ta "TESTAUX_C;avviso;TempContEn letto $v invece di 0: la scheda potrebbe comandare le uscite da sola"; fi
             fase() {   # fase NOME COMANDO SECONDI ATTESO_H ATTESO_F
-                send "$2"; F0=$(now); A0=""; A1=""; NH=0; NF=0; NL=0; OK_H=0; OK_F=0
+                # Come nella prova: se dopo l'assestamento le uscite lette restano diverse dal comando per 2 letture di fila
+                # (di solito il controllo termico che non ha ancora mollato le uscite), TempContEn 0 e comando ripetuti
+                # e la fase riparte da capo (al massimo 3 volte), così la durata vale tutta col comando eseguito.
+                send "$2"; F0=$(now); A0=""; A1=""; NH=0; NF=0; NL=0; OK_H=0; OK_F=0; BAD=0; RIP=0
                 while [ "$(now)" -lt $((F0 + $3)) ]; do
                     read_page; AX="$(num "$(get_value "AUX TEMPERATURE")")"
                     [ -n "$AX" ] && { [ -z "$A0" ] && A0="$AX"; A1="$AX"; }
@@ -490,24 +493,40 @@ case "$1" in
                         h="$(get_value "AUX HEATER POWER")"; f="$(get_value "AUX FAN POWER")"
                         [ -n "$h" ] && { NH=$((NH + 1)); [ "$(onoff "$h")" = "$4" ] && OK_H=$((OK_H + 1)); }
                         [ -n "$f" ] && { NF=$((NF + 1)); [ "$(onoff "$f")" = "$5" ] && OK_F=$((OK_F + 1)); }
+                        if [ -n "$h" ] && [ -n "$f" ]; then
+                            if [ "$(onoff "$h")" != "$4" ] || [ "$(onoff "$f")" != "$5" ]; then BAD=$((BAD + 1)); else BAD=0; fi
+                        fi
+                        if [ "$BAD" -ge 2 ] && [ "$RIP" -lt 3 ]; then
+                            RIP=$((RIP + 1)); BAD=0
+                            send "05;00;TempContEn;0"; sleep 2; send "$2"
+                            F0=$(now); A0=""; A1=""; NH=0; NF=0; OK_H=0; OK_F=0
+                        fi
                     fi
                     sleep "$INTERVAL"
                 done
+                [ "$RIP" -gt 0 ] && ta "TESTAUX_C;avviso;fase $1: uscite lette diverse dal comando, TempContEn 0 e comando ripetuti $RIP volte (come nella prova)"
                 DA=$(awk -v a="$A0" -v b="$A1" 'BEGIN { if (a != "" && b != "") printf "%.2f", b - a }')
-                ta "TESTAUX_F;$1;$A0;$A1;$DA;$NH;$OK_H;$NF;$OK_F"
+                [ "$1" = riposo ] || ta "TESTAUX_F;$1;$A0;$A1;$DA;$NH;$OK_H;$NF;$OK_F"
             }
-            fase ventola "07;01;00;01;00;01" "$TA_FAN_S" 0 1
-            FV="$NF;$OK_F"
-            [ "$NF" -gt 0 ] && [ $((OK_F * 2)) -lt "$NF" ] && KO="$KO ventola_non_letta_accesa"
-            send "07;00;00;01;00;01"; sleep 10
+            # riposo: tutto spento e verificato, così l'esito di ventola e riscaldatore non può essere casuale
+            fase riposo "07;00;00;01;00;01" 30 0 0
+            if [ "$NH" -gt 0 ] && [ "$NF" -gt 0 ] && { [ $((OK_H * 2)) -lt "$NH" ] || [ $((OK_F * 2)) -lt "$NF" ]; }; then
+                ta "TESTAUX_C;riposo;uscite non spente col comando «tutto spento» (scaldiglia spenta $OK_H/$NH, ventola spenta $OK_F/$NF letture) anche dopo 3 ripetizioni: ventola e riscaldatore non provati"
+                KO="$KO uscite_non_comandabili"
+            else
+            # prima il riscaldatore (AUX ferma a riposo: la salita è sua e non il rimbalzo dopo la ventola), poi la ventola
+            fase riscaldatore "07;00;01;01;00;01" "$TA_HEAT_S" 1 0
             case "$KO" in *sicurezza*) ;; *)
-                fase riscaldatore "07;00;01;01;00;01" "$TA_HEAT_S" 1 0
                 [ "$NH" -gt 0 ] && [ $((OK_H * 2)) -lt "$NH" ] && KO="$KO riscaldatore_non_letto_acceso"
                 if awk -v d="$DA" -v m="$TA_HEAT_MIN" 'BEGIN { exit !(d == "" || d + 0 < m + 0) }'; then KO="$KO AUX_non_sale_col_riscaldatore"
                 else case "$KO" in *dati_fermi*)      # a riposo i valori erano identici, ma AUX sale col riscaldatore: la scheda aggiorna i dati
                     KO=$(echo "$KO" | sed 's/ *dati_fermi//'); ta "TESTAUX_C;avviso;valori fermi durante la lettura, ma AUX sale col riscaldatore: la scheda aggiorna i dati";; esac
-                fi;;
+                fi
+                send "07;00;00;01;00;01"; sleep 10
+                fase ventola "07;01;00;01;00;01" "$TA_FAN_S" 0 1
+                [ "$NF" -gt 0 ] && [ $((OK_F * 2)) -lt "$NF" ] && KO="$KO ventola_non_letta_accesa";;
             esac
+            fi
             ta_fine
         fi
     fi
